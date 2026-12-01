@@ -5673,3 +5673,136 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
   .after-school-dialog .after-school-remove { transition: opacity 150ms ease; }
   .after-school-dialog #afterSchoolAdd:active:not(:disabled) { transform: none; opacity: .72; }
 }
+
+/* Settings dialog study: one quiet surface, with hierarchy built from type and space. */
+.settings-card {
+  width: min(92vw, 620px);
+  max-height: min(90dvh, 820px);
+  gap: 0;
+  padding: 32px 36px 34px;
+  border-radius: 20px;
+  background: var(--surface-strong);
+}
+.settings-card .setup-header { padding-bottom: 28px; }
+.settings-card .setup-header h2 {
+  font-size: clamp(1.45rem, 2.1vw, 1.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+.settings-card .setup-subtitle { margin-top: 9px; font-size: .91rem; line-height: 1.5; }
+.settings-card #closeAppSettings { width: 40px; height: 40px; flex-basis: 40px; }
+.settings-card .settings-nav {
+  gap: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.settings-card .settings-nav button {
+  min-height: 49px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  font-size: .88rem;
+  font-weight: 550;
+  transition: color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+.settings-card .settings-nav button.is-active {
+  border-bottom-color: var(--text);
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+}
+.settings-card .settings-nav button:active { opacity: .55; }
+.settings-card .settings-nav button:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+.settings-card .settings-section {
+  gap: 18px;
+  padding-top: 28px;
+  border: 0;
+}
+.settings-card .settings-section-header h3 { font-size: 1.12rem; font-weight: 650; letter-spacing: -.025em; }
+.settings-card .settings-section-header p { margin-top: 7px; font-size: .88rem; font-weight: 450; line-height: 1.55; }
+.settings-card .settings-help { font-size: .78rem; line-height: 1.55; }
+.settings-card .status-layout-options { gap: 14px; }
+.settings-card .status-layout-options > button { min-height: 170px; padding: 18px; }
+.settings-card .status-layout-options strong { font-size: .98rem; }
+.settings-card .status-layout-options small { font-size: .81rem; }
+.settings-card .settings-data-summary { gap: 0; border-block: 1px solid var(--border); }
+.settings-card .settings-data-summary > div {
+  padding: 17px 2px;
+  border-radius: 0;
+  background: transparent;
+}
+.settings-card .settings-data-summary > div + div { padding-left: 20px; border-left: 1px solid var(--border); }
+.settings-card .settings-data-summary span { font-size: .76rem; }
+.settings-card .settings-data-summary strong { font-size: .91rem; }
+.settings-card #dataSettings .settings-secondary-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.settings-card #dataSettings .settings-secondary-actions #undoTileChange {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+}
+.settings-card #dataSettings .settings-secondary-actions #undoTileChange:hover { color: var(--text); }
+.settings-card .settings-secondary-actions .secondary-action { min-height: 46px; font-size: .86rem; }
+.settings-card .settings-secondary-actions .secondary-action:active { transform: scale(.98); opacity: .75; }
+.settings-card #accountSettings { gap: 0; }
+.settings-card #accountSettings .settings-section-header { margin-bottom: 20px; }
+.settings-card .account-state { gap: 24px; }
+.settings-card .account-identity { gap: 14px; padding: 0 0 20px; }
+.settings-card .account-identity strong { font-size: 1rem; }
+.settings-card .account-identity div span { font-size: .82rem; }
+.settings-card .account-start-panel {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 0 0 24px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+.settings-card .account-start-panel strong { font-size: 1.02rem; }
+.settings-card .account-start-panel p { font-size: .83rem; line-height: 1.5; }
+.settings-card .account-start-panel #accountContinue {
+  min-height: 46px;
+  padding-inline: 18px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-size: .86rem;
+  white-space: nowrap;
+}
+.settings-card .account-methods { padding-top: 0; }
+.settings-card .account-methods-heading { padding-bottom: 12px; }
+.settings-card .account-methods-heading strong { font-size: .9rem; }
+.settings-card .account-method-icons { gap: 12px; padding: 0; }
+.settings-card .account-method-icon { min-height: 70px; padding: 13px 16px; }
+.settings-card .account-method-label { font-size: .85rem; }
+.settings-card .account-method-label small { font-size: .76rem; }
+.settings-card .account-manual-backup { padding: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; }
+.settings-card .account-manual-backup summary { min-height: 54px; padding: 16px 2px; font-size: .9rem; }
+.settings-card .account-manual-backup > p { margin-top: 0; font-size: .81rem; }
+.settings-card .account-manual-backup .account-summary { border: 0; }
+.settings-card .account-session-actions { margin-top: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.settings-card .tile-reset-section { margin-top: 8px; }
+@media (max-width: 600px) {
+  .settings-card { width: min(100%, 520px); max-height: calc(100dvh - 24px); padding: 24px 22px 28px; }
+  .settings-card .setup-header { padding-bottom: 20px; }
+  .settings-card .settings-section { padding-top: 22px; }
+  .settings-card .account-start-panel { grid-template-columns: 1fr; }
+  .settings-card .account-start-panel #accountContinue { justify-self: start; }
+  .settings-card .settings-data-summary { grid-template-columns: 1fr; }
+  .settings-card .settings-data-summary > div + div { padding-left: 2px; border-left: 0; border-top: 1px solid var(--border); }
+  .settings-card #dataSettings .settings-secondary-actions { grid-template-columns: 1fr; }
+  .settings-card #dataSettings .settings-secondary-actions #undoTileChange { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-card .settings-nav button,
+  .settings-card .settings-secondary-actions .secondary-action { transition: opacity 150ms ease; }
+  .settings-card .settings-secondary-actions .secondary-action:active { transform: none; }
+}

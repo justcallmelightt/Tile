@@ -4405,10 +4405,8 @@ const settingsSectionMotion = new WeakMap();
 function setSettingsSection(sectionId = "mealSettings") {
   const title = document.getElementById("appSettingsTitle");
   const subtitle = appSettingsModal?.querySelector(".setup-header .setup-subtitle");
-  if (title) title.textContent = sectionId === "accountSettings" ? "계정과 시간표" : "Tile 설정";
-  if (subtitle) subtitle.textContent = sectionId === "accountSettings"
-    ? "로그인 상태와 이 기기의 시간표를 확인하세요."
-    : "급식 알림과 이 기기에 저장된 Tile 데이터를 한곳에서 관리합니다.";
+  if (title) title.textContent = "Tile 설정";
+  if (subtitle) subtitle.textContent = "화면, 급식, 데이터와 계정을 관리합니다.";
   settingsNavButtons.forEach((button) => {
     const isActive = button.dataset.settingsTarget === sectionId;
     button.classList.toggle("is-active", isActive);
@@ -4456,7 +4454,7 @@ function openAppSettings() {
   if (!appSettingsModal) return;
   rememberDialogTrigger();
   loadAppSettings();
-  setSettingsSection("mealSettings");
+  setSettingsSection("displaySettings");
   updateLastSyncValue();
   updateUndoAvailability();
   setSetupDialogVisible(appSettingsModal, true);
