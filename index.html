@@ -10,7 +10,7 @@
   <link rel="icon" href="./assets/favicon/favicon-32x32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="./assets/favicon/favicon-96x96.png" sizes="96x96" type="image/png" />
   <link rel="apple-touch-icon" href="./assets/favicon/favicon-96x96.png" />
-  <link rel="stylesheet" href="./style.css?v=20261201-login-start" />
+  <link rel="stylesheet" href="./style.css?v=20261201-account-restore" />
   <!-- Google AdSense: site ownership verification and ad delivery -->
   <script
     async
@@ -100,7 +100,7 @@
         <div class="account-lightframe-action">
           <button id="setupAccountSignIn" class="account-lightframe-toggle setup-choice-login" type="button">
             <span class="account-lightframe-mark" aria-hidden="true"><svg class="account-lightframe-glyph" viewBox="0 0 391 580" focusable="false"><path d="M0 289.645L195.152 0L390.305 289.645L195.152 579.301L0 289.645Z" fill="currentColor"/></svg></span>
-            <span><strong>로그인하여 시작하기</strong><small>Lightframe. 계정으로 로그인해요. 백업은 로그인 후 직접 불러올 수 있어요.</small></span>
+            <span><strong>로그인하여 시작하기</strong><small>Lightframe. 계정에 백업이 있으면 이 기기로 불러와요.</small></span>
             <svg class="setup-choice-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>
           </button>
         </div>
@@ -252,7 +252,7 @@
       <section class="settings-section" id="accountSettings" aria-labelledby="accountSettingsTitle" hidden>
         <div class="settings-section-header">
           <h3 id="accountSettingsTitle">Lightframe. 계정 <span class="feature-stage-badge" aria-label="베타 기능">Beta</span></h3>
-          <p>로그인은 계정 연결에 사용합니다. 시간표는 이 기기에 저장되며, 클라우드 백업은 직접 실행할 수 있습니다.</p>
+          <p>내 계정과 시간표 백업을 확인하세요.</p>
         </div>
         <div id="accountUnavailable" class="account-notice" role="status" hidden>
           <strong>계정 기능 준비 중</strong>
@@ -280,12 +280,16 @@
             <span id="accountAvatar" class="account-avatar" aria-hidden="true">T</span>
             <div><strong id="accountDisplayName">Lightframe. 사용자</strong><span id="accountEmail"></span></div>
           </div>
-          <p class="account-backup-help">현재 시간표는 이 기기의 브라우저에 저장됩니다. 로그인만으로 클라우드에 저장되거나 다른 기기로 옮겨지지 않습니다.</p>
+          <div class="account-start-panel">
+            <div><strong id="accountStartTitle">시간표 확인 중</strong><p id="accountStartDescription" role="status" aria-live="polite">이 기기의 시간표와 계정 백업을 확인하고 있습니다.</p></div>
+            <button id="accountContinue" class="primary-action" type="button">시간표로 돌아가기</button>
+            <button id="accountChooseStart" class="secondary-action" type="button" hidden>시간표 만들기</button>
+          </div>
           <div class="account-methods" aria-labelledby="accountMethodsTitle">
-            <div class="account-methods-heading"><strong id="accountMethodsTitle">계정 연결</strong><span>아이콘을 눌러 로그인 방법을 추가하세요</span></div>
+            <div class="account-methods-heading"><strong id="accountMethodsTitle">로그인 방법</strong></div>
             <div class="account-method-icons">
-              <button id="accountLinkGoogle" class="account-method-icon" type="button" data-linked="loading" aria-label="Google 연결 상태 확인 중" title="Google 연결 상태 확인 중" disabled><img src="./assets/google-g-logo.png" alt="" width="30" height="30"><span id="accountGoogleStatus" class="sr-only">확인 중</span></button>
-              <button id="accountLinkEmail" class="account-method-icon" type="button" data-linked="loading" aria-label="Lightframe 이메일 연결 상태 확인 중" title="Lightframe 이메일 연결 상태 확인 중" disabled aria-expanded="false" aria-controls="accountAddPasswordForm"><img src="./assets/lightframe-diamond.svg" alt="" width="30" height="30"><span id="accountEmailStatus" class="sr-only">확인 중</span></button>
+              <button id="accountLinkGoogle" class="account-method-icon" type="button" data-linked="loading" aria-label="Google 연결 상태 확인 중" title="Google 연결 상태 확인 중" disabled><img src="./assets/google-g-logo.png" alt="" width="30" height="30"><span class="account-method-label">Google <small id="accountGoogleStatus">확인 중</small></span></button>
+              <button id="accountLinkEmail" class="account-method-icon" type="button" data-linked="loading" aria-label="Lightframe 이메일 연결 상태 확인 중" title="Lightframe 이메일 연결 상태 확인 중" disabled aria-expanded="false" aria-controls="accountAddPasswordForm"><img src="./assets/lightframe-diamond.svg" alt="" width="30" height="30"><span class="account-method-label">Lightframe. <small id="accountEmailStatus">확인 중</small></span></button>
             </div>
             <form id="accountAddPasswordForm" class="account-add-password" hidden>
               <label class="setup-field" for="accountNewPassword"><span>이메일 로그인에 사용할 비밀번호</span><input id="accountNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="8자 이상" required></label>
@@ -294,8 +298,8 @@
             <p id="accountMethodsMessage" class="form-message account-message" role="status" aria-live="polite"></p>
           </div>
           <details class="account-manual-backup">
-            <summary>수동 백업</summary>
-            <p>기기를 바꾸거나 시간표를 따로 보관하고 싶을 때만 수동으로 백업하세요.</p>
+            <summary>클라우드 백업 관리</summary>
+            <p>현재 기기의 시간표를 직접 백업하거나, 기존 백업으로 교체할 수 있습니다.</p>
             <div class="settings-data-summary account-summary"><div><span>클라우드 백업</span><strong id="cloudBackupStatus">확인 전</strong></div></div>
             <p id="accountMessage" class="form-message account-message" aria-live="polite"></p>
             <div class="settings-secondary-actions account-actions"><button id="backupCloudData" class="secondary-action" type="button">지금 백업하기</button><button id="restoreCloudData" class="secondary-action" type="button">백업 불러오기</button></div>
@@ -783,9 +787,9 @@
   <script src="./config.js?v=20260703-script-fix" onerror="this.remove()"></script>
   <script src="./neis.js?v=20261118-neis-info-pin"></script>
   <script src="./after-school.js?v=20261112-after-school-names"></script>
-  <script src="./script.js?v=20261201-login-start"></script>
+  <script src="./script.js?v=20261201-account-restore"></script>
   <script src="./period-order.js?v=20261112-period-rows"></script>
-  <script src="./auth.js?v=20261201-login-return"></script>
+  <script src="./auth.js?v=20261201-account-restore"></script>
   <script src="./share.js?v=20261017-dialog-motion"></script>
   <script src="./feedback.js?v=20261017-dialog-motion"></script>
   <script src="./personal-presets.js?v=20261017-dialog-motion"></script>

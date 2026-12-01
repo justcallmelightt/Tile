@@ -23,9 +23,11 @@
   let client = null;
   let currentSession = null;
   let pendingRestore = null;
+  let autoRestoreUserId = null;
   const sessionSubscribers = new Set();
   const AUTH_RETURN_KEY = "tile-auth-return-location";
   const AUTH_LINK_KEY = "tile-auth-link-google";
+  const AUTH_START_KEY = "tile-auth-start-from-onboarding";
   const MAX_AUTH_RETURN_LENGTH = 20000;
   const CANONICAL_AUTH_ORIGIN = "https://tile0.vercel.app";
 
@@ -63,6 +65,50 @@
     if (!nodes.methodsMessage) return;
     nodes.methodsMessage.textContent = message;
     nodes.methodsMessage.dataset.tone = tone;
+  }
+  function setStartState(title, description, canCreate = false) {
+    const heading = byId("accountStartTitle");
+    const detail = byId("accountStartDescription");
+    const create = byId("accountChooseStart");
+    if (heading) heading.textContent = title;
+    if (detail) detail.textContent = description;
+    setHidden(create, !canCreate);
+  }
+
+  async function autoRestoreEmptyTimetable(userId) {
+    if (!client) return;
+    if (window.TileApp?.hasLocalTimetable?.()) {
+      autoRestoreUserId = userId;
+      setStartState("이 기기의 시간표를 사용 중", "계정 백업으로 바꾸려면 아래 클라우드 백업 관리에서 직접 불러오세요.");
+      return;
+    }
+    if (autoRestoreUserId === userId) return;
+    autoRestoreUserId = userId;
+    setStartState("계정 백업 확인 중", "저장된 시간표가 있으면 이 기기로 자동으로 불러옵니다.");
+    try {
+      const { data, error } = await client.from("tile_backups").select("payload").eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      if (currentSession?.user?.id !== userId || window.TileApp?.hasLocalTimetable?.()) return;
+      if (!data?.payload) {
+        setStartState("저장된 시간표가 없습니다", "학교를 연결하거나 직접 시간표를 만들 수 있습니다.", true);
+        return;
+      }
+      const values = data.payload.values;
+      let hasSavedSchool = false;
+      try { hasSavedSchool = Boolean(JSON.parse(values?.tile_user || "null")?.school?.name); }
+      catch (_error) { /* Invalid backups are handled below. */ }
+      if (!hasSavedSchool && values?.["tile-start-mode"] !== "manual") {
+        setStartState("불러올 시간표가 없습니다", "백업에 학교 또는 직접 만든 시간표가 없습니다. 새 시간표를 만들 수 있습니다.", true);
+        return;
+      }
+      setStartState("시간표를 불러오는 중", "계정 백업을 이 기기에 적용하고 있습니다.");
+      if (typeof window.TileApp?.restoreAccountBackup !== "function") throw new Error("시간표 복원을 준비하지 못했습니다.");
+      window.TileApp.restoreAccountBackup(data.payload);
+      sessionStorage.removeItem(AUTH_START_KEY);
+    } catch (error) {
+      setStartState("시간표를 불러오지 못했습니다", "현재 데이터는 유지됩니다. 아래에서 백업을 확인하거나 다시 로그인해주세요.", true);
+      setMessage(authErrorMessage(error, "계정 백업을 확인하지 못했습니다."), "error");
+    }
   }
   function setBusy(button, busy) {
     if (!button) return;
@@ -193,6 +239,7 @@
     currentSession = session;
     if (previousUserId !== session?.user?.id) {
       pendingRestore = null;
+      autoRestoreUserId = null;
       setHidden(nodes.restorePanel, true);
       setMessage("");
     }
@@ -212,6 +259,11 @@
     if (nodes.avatar) nodes.avatar.textContent = getInitial(user);
     if (nodes.displayName) nodes.displayName.textContent = name;
     if (nodes.email) nodes.email.textContent = user.email || "Google 계정";
+    await autoRestoreEmptyTimetable(user.id);
+    if (sessionStorage.getItem(AUTH_START_KEY) === "1") {
+      sessionStorage.removeItem(AUTH_START_KEY);
+      if (byId("appSettingsModal")?.classList.contains("hidden")) openAccountSettings();
+    }
     await renderLoginMethods(user.id);
     await refreshBackupStatus();
   }
@@ -439,16 +491,23 @@
   }
 
   function openAccountSettings() {
+    if (currentSession?.user) void autoRestoreEmptyTimetable(currentSession.user.id);
     byId("appSettingsToggle")?.click();
     window.setTimeout(() => {
       const accountTab = document.querySelector('[data-settings-target="accountSettings"]');
       accountTab?.click();
-      accountTab?.focus({ preventScroll: true });
     }, 100);
+  }
+
+  function beginStartSignIn() {
+    sessionStorage.setItem(AUTH_START_KEY, "1");
+    openAccountSettings();
   }
 
   function bindEvents() {
     nodes.accountEntry?.addEventListener("click", openAccountSettings);
+    byId("accountContinue")?.addEventListener("click", () => byId("closeAppSettings")?.click());
+    byId("accountChooseStart")?.addEventListener("click", () => window.TileApp?.openStartChoicesFromAccount?.());
     nodes.googleSignIn?.addEventListener("click", signInWithGoogle);
     nodes.setupGoogleSignIn?.addEventListener("click", signInWithGoogle);
     nodes.lightframeEmailToggle?.addEventListener("click", () => {
@@ -488,6 +547,7 @@
       return () => sessionSubscribers.delete(subscriber);
     },
     openAccountSettings,
+    beginStartSignIn,
   };
 
   async function init() {

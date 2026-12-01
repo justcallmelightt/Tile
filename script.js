@@ -1126,6 +1126,11 @@ function createAccountBackup() {
   };
 }
 
+function hasLocalTimetable() {
+  return Boolean(getSavedTileUser()?.school?.name)
+    || localStorage.getItem("tile-start-mode") === "manual";
+}
+
 function restoreAccountBackup(backup) {
   if (!backup || backup.version !== 1 || !backup.values || typeof backup.values !== "object") {
     throw new Error("지원하지 않는 Tile 백업 형식입니다.");
@@ -3830,7 +3835,10 @@ window.TileApp = {
     updateSavedTileUser({ department });
   },
   createAccountBackup,
+  hasLocalTimetable,
   restoreAccountBackup,
+  openStartChoices,
+  openStartChoicesFromAccount,
   setMeal(period, text, rawText = "", serviceDate = getSeoulDateKey()) {
     if (period === "조식" || period === "중식" || period === "석식") {
       saveMeal(period, text, rawText, serviceDate);
@@ -4390,6 +4398,12 @@ schoolSettingsToggle?.addEventListener("click", () => {
 
 const settingsSectionMotion = new WeakMap();
 function setSettingsSection(sectionId = "mealSettings") {
+  const title = document.getElementById("appSettingsTitle");
+  const subtitle = appSettingsModal?.querySelector(".setup-header .setup-subtitle");
+  if (title) title.textContent = sectionId === "accountSettings" ? "계정과 시간표" : "Tile 설정";
+  if (subtitle) subtitle.textContent = sectionId === "accountSettings"
+    ? "로그인 상태와 이 기기의 시간표를 확인하세요."
+    : "급식 알림과 이 기기에 저장된 Tile 데이터를 한곳에서 관리합니다.";
   settingsNavButtons.forEach((button) => {
     const isActive = button.dataset.settingsTarget === sectionId;
     button.classList.toggle("is-active", isActive);
@@ -4445,11 +4459,17 @@ function openAppSettings() {
   setTimeout(() => allergyInput?.focus(), 80);
 }
 
-function closeAppSettingsModal() {
+function closeAppSettingsModal({ restoreFocus = true } = {}) {
   if (!appSettingsModal) return;
-  setSetupDialogVisible(appSettingsModal, false);
+  const closing = setSetupDialogVisible(appSettingsModal, false);
   document.body.classList.remove("modal-open");
-  restoreDialogTrigger();
+  if (restoreFocus) restoreDialogTrigger();
+  return closing;
+}
+
+async function openStartChoicesFromAccount() {
+  const closed = await closeAppSettingsModal({ restoreFocus: false });
+  if (closed && appSettingsModal?.classList.contains("hidden")) openStartChoices();
 }
 
 appSettingsToggle?.addEventListener("click", () => {
@@ -4780,7 +4800,7 @@ document.getElementById("setupChooseManual")?.addEventListener("click", startMan
 
 document.getElementById("setupAccountSignIn")?.addEventListener("click", async () => {
   const closed = await closeSchoolSettingsModal({ restoreFocus: false });
-  if (closed && setupModal?.classList.contains("hidden")) window.TileAuth?.openAccountSettings?.();
+  if (closed && setupModal?.classList.contains("hidden")) window.TileAuth?.beginStartSignIn?.();
 });
 
 saveSchoolButton?.addEventListener("click", async () => {
