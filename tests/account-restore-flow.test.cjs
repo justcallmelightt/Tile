@@ -14,10 +14,12 @@ function helper(name, context) {
   return vm.runInNewContext(`(${authSource.slice(start, end)})`, context);
 }
 
-test('start flow offers school and manual timetable without implying login restores data', () => {
+test('start flow offers one branded sign-in choice without automatic restore', () => {
   assert.match(html, /id="setupChooseSchool"/);
   assert.match(html, /id="setupChooseManual"/);
-  assert.doesNotMatch(html, /로그인해서 불러오기|id="setupAccountSignIn"/);
+  assert.match(html, /id="setupAccountSignIn"[\s\S]*?로그인하여 시작하기/);
+  assert.match(scriptSource, /getElementById\("setupAccountSignIn"\)[\s\S]*?TileAuth\?\.openAccountSettings\?\.\(\)/);
+  assert.doesNotMatch(html, /로그인해서 불러오기|id="setupChooseSignIn"|id="setupChooseAccount"/);
   assert.doesNotMatch(scriptSource, /startRestoreFlow/);
   assert.doesNotMatch(authSource, /AUTH_RESTORE_KEY|finishRestoreFlow|startRestoreFlow/);
 });

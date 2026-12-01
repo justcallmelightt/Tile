@@ -4778,6 +4778,11 @@ async function startManualTimetable(event) {
 }
 document.getElementById("setupChooseManual")?.addEventListener("click", startManualTimetable);
 
+document.getElementById("setupAccountSignIn")?.addEventListener("click", async () => {
+  const closed = await closeSchoolSettingsModal({ restoreFocus: false });
+  if (closed && setupModal?.classList.contains("hidden")) window.TileAuth?.openAccountSettings?.();
+});
+
 saveSchoolButton?.addEventListener("click", async () => {
     const formUser = saveSchoolSettings({ persist: false });
     if (!formUser) return;
