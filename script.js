@@ -4051,6 +4051,11 @@ function setSetupStartView(view, animate = true) {
 }
 
 function openStartChoices() {
+    // OAuth can return before account initialization and backup lookup finish.
+    // Do not reopen the first-run chooser over the signed-in account flow.
+    if (hasLocalTimetable()
+      || sessionStorage.getItem("tile-auth-start-from-onboarding") === "1"
+      || (appSettingsModal && !appSettingsModal.classList.contains("hidden"))) return;
     openSchoolSettings({ choose: true });
 }
 

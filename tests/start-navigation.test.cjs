@@ -63,3 +63,23 @@ test('failed manual storage rolls back and keeps setup available', async () => {
   assert.equal(button.disabled, false);
   assert.match(message.textContent, /다시 시도/);
 });
+
+test('OAuth return does not reopen the start chooser over account restoration', () => {
+  let opens = 0;
+  const context = {
+    hasLocalTimetable: () => false,
+    sessionStorage: { getItem: () => '1' },
+    appSettingsModal: { classList: { contains: () => true } },
+    openSchoolSettings: () => { opens++; },
+  };
+  const open = helper('openStartChoices', context);
+  open();
+  assert.equal(opens, 0);
+  context.sessionStorage.getItem = () => null;
+  context.appSettingsModal.classList.contains = () => false;
+  open();
+  assert.equal(opens, 0);
+  context.appSettingsModal.classList.contains = () => true;
+  open();
+  assert.equal(opens, 1);
+});
