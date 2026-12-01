@@ -162,6 +162,7 @@ function setSetupDialogVisible(dialog, visible) {
   if (!dialog) return Promise.resolve(false);
   const card = dialog.querySelector(".setup-card");
   const isSchoolSetup = dialog.id === "setupModal";
+  const isAppSettings = dialog.id === "appSettingsModal";
   const previous = dialogMotionState.get(dialog);
   const wasHidden = dialog.classList.contains("hidden");
   const fromOpacity = wasHidden ? "0" : getComputedStyle(dialog).opacity;
@@ -179,13 +180,13 @@ function setSetupDialogVisible(dialog, visible) {
     return Promise.resolve(true);
   }
   const reduced = dialogReduceMotion.matches;
-  const duration = reduced ? 150 : visible ? isSchoolSetup ? 410 : 360 : 230;
+  const duration = reduced ? 150 : isAppSettings ? visible ? 300 : 200 : visible ? isSchoolSetup ? 410 : 360 : 230;
   const backdrop = dialog.animate([{ opacity: fromOpacity }, { opacity: visible ? 1 : 0 }], {
     duration, easing: visible ? "cubic-bezier(.22,1,.36,1)" : "cubic-bezier(.4,0,1,1)", fill: "forwards"
   });
   const surface = card.animate([
-    { transform: reduced ? "none" : fromTransform, opacity: fromCardOpacity, filter: reduced ? "none" : fromCardFilter },
-    { transform: reduced ? "none" : visible ? "translateY(0) scale(1)" : "translateY(6px) scale(.99)", opacity: visible ? 1 : 0, filter: reduced ? "none" : visible ? "blur(0px)" : "blur(2px)" }
+    { transform: reduced ? "none" : fromTransform, opacity: fromCardOpacity, filter: reduced || isAppSettings ? "none" : fromCardFilter },
+    { transform: reduced ? "none" : visible ? "translateY(0) scale(1)" : "translateY(6px) scale(.99)", opacity: visible ? 1 : 0, filter: reduced || isAppSettings ? "none" : visible ? "blur(0px)" : "blur(2px)" }
   ], { duration, easing: visible ? "cubic-bezier(.22,1,.36,1)" : "cubic-bezier(.4,0,1,1)", fill: "forwards" });
   dialogMotionState.set(dialog, [backdrop, surface]);
   return backdrop.finished.then(() => {
@@ -4402,11 +4403,15 @@ schoolSettingsToggle?.addEventListener("click", () => {
 });
 
 const settingsSectionMotion = new WeakMap();
+let activeSettingsIndex = 0;
 function setSettingsSection(sectionId = "mealSettings") {
   const title = document.getElementById("appSettingsTitle");
   const subtitle = appSettingsModal?.querySelector(".setup-header .setup-subtitle");
   if (title) title.textContent = "Tile 설정";
   if (subtitle) subtitle.textContent = "화면, 급식, 데이터와 계정을 관리합니다.";
+  const nextIndex = Math.max(0, Array.from(settingsNavButtons).findIndex((button) => button.dataset.settingsTarget === sectionId));
+  const direction = Math.sign(nextIndex - activeSettingsIndex);
+  appSettingsModal?.querySelector(".settings-nav")?.style.setProperty("--settings-tab-index", nextIndex);
   settingsNavButtons.forEach((button) => {
     const isActive = button.dataset.settingsTarget === sectionId;
     button.classList.toggle("is-active", isActive);
@@ -4421,11 +4426,12 @@ function setSettingsSection(sectionId = "mealSettings") {
     section.hidden = !isActive;
     if (isActive && wasHidden && section.animate && !appSettingsModal?.classList.contains("hidden")) {
       settingsSectionMotion.set(section, section.animate([
-        { opacity: 0, transform: dialogReduceMotion.matches ? "none" : "translateY(6px)" },
+        { opacity: 0, transform: dialogReduceMotion.matches ? "none" : `translateX(${direction * 10}px)` },
         { opacity: 1, transform: "none" }
-      ], { duration: dialogReduceMotion.matches ? 150 : 250, easing: "cubic-bezier(.22,1,.36,1)" }));
+      ], { duration: dialogReduceMotion.matches ? 150 : 240, easing: "cubic-bezier(.22,1,.36,1)" }));
     }
   });
+  activeSettingsIndex = nextIndex;
 
   const settingsActions = saveAppSettings?.closest(".setup-actions");
   if (settingsActions) settingsActions.hidden = sectionId !== "mealSettings";
@@ -4459,7 +4465,6 @@ function openAppSettings() {
   updateUndoAvailability();
   setSetupDialogVisible(appSettingsModal, true);
   document.body.classList.add("modal-open");
-  setTimeout(() => allergyInput?.focus(), 80);
 }
 
 function closeAppSettingsModal({ restoreFocus = true } = {}) {
