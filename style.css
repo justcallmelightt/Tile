@@ -4241,6 +4241,7 @@ button, input, textarea, select, option {
 .account-add-password input:focus { border-color: var(--focus-glow); background: var(--surface); box-shadow: 0 0 0 3px var(--focus-glow-soft); }
 .account-add-password button { width: 100%; min-height: 40px; border: 1px solid var(--border); border-radius: 10px; background: var(--toggle-bg); color: var(--text); font-size: 0.78rem; white-space: nowrap; }
 .account-methods .account-message { min-height: 0; margin: 0; }
+.account-methods .account-message:not(:empty) { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .account-method-icon, .account-add-password button { transition: opacity 150ms ease; } .account-method-icon:not(:disabled):active, .account-add-password button:active:not(:disabled) { transform: none; opacity: .8; } }
 @media (max-width: 540px) { .account-method-icons { grid-template-columns: 1fr; } }
 
