@@ -1510,7 +1510,7 @@ function openSubjectEditor(cell, row, index) {
   };
   showSingleSubjectEditor();
   showSubjectOverlay();
-  setTimeout(() => subjectEditName?.focus(), 100);
+  setTimeout(() => subjectEditTitle?.focus({ preventScroll: true }), 100);
 }
 
 function captureSingleSubjectDraft() {

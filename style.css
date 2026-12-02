@@ -5875,3 +5875,55 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
   #periodEditMode #periodEditSave:active,
   #periodEditMode #periodEditCancel:active { transform: none; opacity: .72; }
 }
+
+/* Keep the subject form focused on editing one timetable cell. */
+#subjectModal:has(#subjectEditMode:not(.mode-hidden)) { width: min(92vw, 520px); padding: 32px; }
+#subjectModal:has(#subjectEditMode:not(.mode-hidden)) #closeModal { top: 26px; right: 26px; }
+#subjectEditMode { padding-top: 0; text-align: left; }
+#subjectEditMode h2 {
+  padding: 0;
+  margin: 0 0 0 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+#subjectEditMode h2:focus { outline: none; }
+#subjectEditMode .subject-editor-heading { align-items: center; margin-right: 40px; }
+#subjectEditMode .subject-edit-context {
+  margin: 10px 0 26px !important;
+  font-size: .89rem !important;
+  font-weight: 450 !important;
+  line-height: 1.5;
+}
+#subjectEditMode .subject-form-grid { gap: 16px 12px; }
+#subjectEditMode .subject-form-field { gap: 9px; }
+#subjectEditMode .subject-form-field > span { font-size: .81rem; }
+#subjectEditMode .subject-form-field input,
+#subjectEditMode .subject-form-field textarea { font-size: .96rem; font-weight: 550; }
+#subjectEditMode .subject-form-field input { min-height: 50px; }
+#subjectEditMode .subject-form-field textarea { min-height: 82px; }
+#subjectEditMode .subject-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 26px; }
+#subjectEditMode .subject-actions button { min-height: 46px; margin: 0; padding: 10px 8px; font-size: .79rem; }
+#subjectEditMode .subject-actions button:hover { transform: none; box-shadow: none; }
+#subjectEditMode .subject-actions button:active { transform: scale(.98); }
+#subjectEditMode #subjectEditSave {
+  grid-column: 1 / -1;
+  min-height: 50px;
+  margin-top: 4px;
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface-strong);
+  font-size: .9rem;
+}
+#subjectEditMode #subjectEditSave:hover { background: var(--text); opacity: .86; }
+@media (max-width: 600px) {
+  #subjectModal:has(#subjectEditMode:not(.mode-hidden)) { padding: 26px 24px; }
+  #subjectModal:has(#subjectEditMode:not(.mode-hidden)) #closeModal { top: 20px; right: 20px; }
+  #subjectEditMode .subject-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #subjectEditMode #subjectEditReset { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #subjectEditMode .subject-actions button { transition: opacity 150ms ease; }
+  #subjectEditMode .subject-actions button:active { transform: none; opacity: .72; }
+}
