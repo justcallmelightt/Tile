@@ -4234,7 +4234,7 @@ button, input, textarea, select, option {
 .account-method-icon:not(:disabled):active, .account-add-password button:active:not(:disabled) { transform: scale(0.96); }
 .account-method-icon:disabled { cursor: default; opacity: 1; }
 .account-method-icon:focus-visible, .account-add-password button:focus-visible { outline: 2px solid var(--focus-glow); outline-offset: 3px; }
-.account-add-password { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-soft); }
+.account-add-password { display: grid; gap: 10px; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-soft); }
 .account-add-password[hidden] { display: none; }
 .account-add-password .setup-field { min-width: 0; gap: 5px; }
 .account-add-password input { width: 100%; min-height: 42px; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; outline: 0; background: var(--toggle-bg); color: var(--text); font: inherit; font-size: 0.78rem; font-weight: 500; }
