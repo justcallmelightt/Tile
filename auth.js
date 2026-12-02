@@ -324,15 +324,15 @@
     const password = String(nodes.newPassword?.value || "");
     if (password.length < 8) return setMethodsMessage("비밀번호는 8자 이상으로 입력해주세요.", "error");
     setBusy(nodes.addPassword, true);
-    setMethodsMessage("이메일 로그인 방법을 추가하고 있습니다.");
+    setMethodsMessage("Lightframe 로그인을 추가하고 있습니다.");
     try {
       const { error } = await client.auth.updateUser({ password });
       if (error) throw error;
       if (nodes.newPassword) nodes.newPassword.value = "";
       await renderLoginMethods(currentSession.user.id);
-      setMethodsMessage("이메일 로그인을 추가했습니다. 다음부터 같은 계정으로 로그인할 수 있습니다.", "success");
+      setMethodsMessage("Lightframe 로그인을 추가했습니다. 다음부터 같은 계정으로 로그인할 수 있습니다.", "success");
     } catch (error) {
-      setMethodsMessage(authErrorMessage(error, "이메일 로그인을 추가하지 못했습니다."), "error");
+      setMethodsMessage(authErrorMessage(error, "Lightframe 로그인을 추가하지 못했습니다."), "error");
     } finally { setBusy(nodes.addPassword, false); }
   }
 
@@ -403,7 +403,7 @@
     if (!data.session) {
       // Supabase can return an obfuscated user for an existing account.
       // A successful signUp response does not prove that an email was sent.
-      setEmailMessage("가입 요청을 처리했습니다. 새 주소라면 인증 메일과 스팸함을 확인하세요. 이전에 Google로 로그인했다면 메일이 오지 않을 수 있습니다. 아래 Google로 로그인한 뒤 계정 연결에서 이메일 로그인을 추가하세요.");
+      setEmailMessage("가입 요청을 처리했습니다. 새 주소라면 인증 메일과 스팸함을 확인하세요. 이전에 Google로 로그인했다면 메일이 오지 않을 수 있습니다. 아래 Google로 로그인한 뒤 계정 연결에서 Lightframe 로그인을 추가하세요.");
       return;
     }
     setEmailMessage("");
