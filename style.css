@@ -5700,19 +5700,8 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
   border-radius: 0;
   background: transparent;
 }
-.settings-card .settings-nav::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 25%;
-  height: 2px;
-  background: var(--text);
-  transform: translateX(calc(var(--settings-tab-index, 0) * 100%));
-  transition: transform 320ms cubic-bezier(.22, 1, .36, 1);
-  pointer-events: none;
-}
 .settings-card .settings-nav button {
+  position: relative;
   min-height: 49px;
   border: 0;
   border-bottom: 0;
@@ -5722,11 +5711,25 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
   font-weight: 550;
   transition: color 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
+.settings-card .settings-nav button::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
 .settings-card .settings-nav button.is-active {
   background: transparent;
   color: var(--text);
   font-weight: 700;
 }
+.settings-card .settings-nav button.is-active::after { transform: scaleX(1); }
 .settings-card .settings-nav button:active { opacity: .55; }
 .settings-card .settings-nav button:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
 .settings-card .settings-section {
@@ -5814,7 +5817,7 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
   .settings-card #dataSettings .settings-secondary-actions #undoTileChange { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .settings-card .settings-nav::after { transition: opacity 150ms ease; }
+  .settings-card .settings-nav button::after { transition: opacity 150ms ease; }
   .settings-card .settings-nav button,
   .settings-card .settings-secondary-actions .secondary-action { transition: opacity 150ms ease; }
   .settings-card .settings-secondary-actions .secondary-action:active { transform: none; }

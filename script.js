@@ -4411,7 +4411,6 @@ function setSettingsSection(sectionId = "mealSettings") {
   if (subtitle) subtitle.textContent = "화면, 급식, 데이터와 계정을 관리합니다.";
   const nextIndex = Math.max(0, Array.from(settingsNavButtons).findIndex((button) => button.dataset.settingsTarget === sectionId));
   const direction = Math.sign(nextIndex - activeSettingsIndex);
-  appSettingsModal?.querySelector(".settings-nav")?.style.setProperty("--settings-tab-index", nextIndex);
   settingsNavButtons.forEach((button) => {
     const isActive = button.dataset.settingsTarget === sectionId;
     button.classList.toggle("is-active", isActive);
