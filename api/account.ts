@@ -18,6 +18,14 @@ interface AccountResponse {
 }
 
 declare const process: { env: Record<string, string | undefined> };
+declare const Buffer: { from(value: string, encoding: string): { toString(encoding: string): string } };
+
+function tokenAssuranceLevel(token: string, userId: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8")) as { sub?: string; aal?: string };
+    return payload.sub === userId ? payload.aal || "aal1" : null;
+  } catch { return null; }
+}
 
 function setCorsHeaders(request: AccountRequest, response: AccountResponse): void {
   const origin = request.headers.origin;
@@ -48,6 +56,16 @@ export default async function handler(request: AccountRequest, response: Account
   if (!userResponse.ok) return response.status(401).json({ error: "Invalid session" });
   const user = await userResponse.json() as { id?: string };
   if (!user.id) return response.status(401).json({ error: "Invalid user" });
+
+  const factorsResponse = await fetch(`${supabaseUrl}/auth/v1/admin/users/${user.id}/factors`, {
+    headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}` }
+  });
+  if (!factorsResponse.ok) return response.status(502).json({ error: "MFA status check failed" });
+  const factors = await factorsResponse.json() as Array<{ status?: string }>;
+  if (!Array.isArray(factors)) return response.status(502).json({ error: "MFA status check failed" });
+  if (factors.some((factor) => factor.status === "verified") && tokenAssuranceLevel(authorization.slice(7), user.id) !== "aal2") {
+    return response.status(403).json({ error: "Second factor verification required" });
+  }
 
   const deleteResponse = await fetch(`${supabaseUrl}/auth/v1/admin/users/${user.id}`, {
     method: "DELETE",

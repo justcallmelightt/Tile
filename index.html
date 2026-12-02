@@ -267,6 +267,7 @@
             <label class="setup-field" for="lightframeEmailInput"><span>이메일</span><input id="lightframeEmailInput" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required></label>
             <label class="setup-field" for="lightframePasswordInput"><span>비밀번호</span><input id="lightframePasswordInput" type="password" autocomplete="current-password" minlength="8" placeholder="8자 이상" required></label>
             <div class="account-email-actions"><button id="lightframePasswordSignIn" class="primary-action" type="submit">로그인</button><button id="lightframePasswordSignUp" class="secondary-action" type="button">계정 만들기</button></div>
+            <button id="lightframeForgotPassword" class="account-link-action" type="button">비밀번호를 잊으셨나요?</button>
             <p id="lightframeEmailMessage" class="account-email-message" aria-live="polite"></p>
           </form>
           <button id="googleSignIn" class="account-primary-action" type="button">
@@ -275,6 +276,22 @@
           </button>
           <p class="account-provider-note"><img class="google-mark" src="./assets/google-g-logo.png" alt=""> Google 계정으로 Lightframe. 계정을 만들거나 로그인합니다.</p>
         </div>
+        <form id="accountRecoveryForm" class="account-recovery-form" hidden>
+          <strong>새 비밀번호 설정</strong>
+          <p>메일의 재설정 링크를 확인했습니다. 새 비밀번호를 입력해 주세요.</p>
+          <label class="setup-field" for="accountRecoveryPassword"><span>새 비밀번호</span><input id="accountRecoveryPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label class="setup-field" for="accountRecoveryConfirm"><span>새 비밀번호 확인</span><input id="accountRecoveryConfirm" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button id="accountRecoverySubmit" class="primary-action" type="submit">비밀번호 변경</button>
+          <p id="accountRecoveryMessage" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+        <form id="accountMfaChallengeForm" class="account-recovery-form" hidden>
+          <strong>2차 인증</strong>
+          <p>인증 앱에 표시된 6자리 코드를 입력해 주세요.</p>
+          <label class="setup-field" for="accountMfaChallengeCode"><span>인증 코드</span><input id="accountMfaChallengeCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button id="accountMfaChallengeSubmit" class="primary-action" type="submit">인증하고 계속하기</button>
+          <p id="accountMfaChallengeMessage" class="form-message" role="status" aria-live="polite"></p>
+          <button id="accountMfaChallengeSignOut" class="account-link-action" type="button">다른 계정으로 로그인</button>
+        </form>
         <div id="accountSignedIn" class="account-state" hidden>
           <div class="account-identity">
             <span id="accountAvatar" class="account-avatar" aria-hidden="true">T</span>
@@ -297,6 +314,25 @@
             </form>
             <p id="accountMethodsMessage" class="form-message account-message" role="status" aria-live="polite"></p>
           </div>
+          <section class="account-mfa" aria-labelledby="accountMfaTitle">
+            <div class="account-mfa-heading"><strong id="accountMfaTitle">2차 인증</strong><span id="accountMfaStatus">확인 중</span></div>
+            <p>인증 앱의 코드를 한 번 더 확인해 계정을 보호합니다.</p>
+            <p>인증 앱을 잃으면 계정에 접근하지 못할 수 있습니다. 인증 앱의 백업 방법을 확인한 뒤 연결하세요.</p>
+            <button id="accountMfaEnroll" class="secondary-action" type="button" hidden>인증 앱 연결</button>
+            <div id="accountMfaEnrollPanel" class="account-mfa-setup" hidden>
+              <p>인증 앱으로 QR 코드를 스캔하세요. 스캔할 수 없다면 아래 설정 키를 직접 입력하세요.</p>
+              <img id="accountMfaQr" alt="인증 앱에 등록할 QR 코드">
+              <code id="accountMfaSecret"></code>
+              <form id="accountMfaEnrollForm" class="account-mfa-code-form">
+                <label class="setup-field" for="accountMfaEnrollCode"><span>인증 앱의 6자리 코드</span><input id="accountMfaEnrollCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+                <button id="accountMfaEnrollSubmit" class="primary-action" type="submit">연결 완료</button>
+              </form>
+              <button id="accountMfaEnrollCancel" class="account-link-action" type="button">설정 취소</button>
+            </div>
+            <button id="accountMfaUnenroll" class="account-link-action" type="button" hidden>2차 인증 해제</button>
+            <div id="accountMfaUnenrollConfirm" class="account-confirm-panel" hidden><strong>2차 인증을 해제할까요?</strong><p>다음 로그인부터 인증 앱 코드가 필요하지 않습니다.</p><div><button id="accountMfaUnenrollCancel" class="secondary-action" type="button">취소</button><button id="accountMfaUnenrollSubmit" class="danger-action" type="button">해제</button></div></div>
+            <p id="accountMfaMessage" class="form-message" role="status" aria-live="polite"></p>
+          </section>
           <details class="account-manual-backup">
             <summary>클라우드 백업 관리</summary>
             <p>현재 기기의 시간표를 직접 백업하거나, 기존 백업으로 교체할 수 있습니다.</p>

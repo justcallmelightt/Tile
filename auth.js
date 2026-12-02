@@ -8,6 +8,16 @@
     googleSignIn: byId("googleSignIn"), setupGoogleSignIn: byId("setupGoogleSignIn"), lightframeEmailToggle: byId("lightframeEmailToggle"), lightframeEmailForm: byId("lightframeEmailForm"),
     lightframeEmail: byId("lightframeEmailInput"), lightframePassword: byId("lightframePasswordInput"),
     lightframeSignIn: byId("lightframePasswordSignIn"), lightframeSignUp: byId("lightframePasswordSignUp"), lightframeEmailMessage: byId("lightframeEmailMessage"),
+    forgotPassword: byId("lightframeForgotPassword"), recoveryForm: byId("accountRecoveryForm"), recoveryPassword: byId("accountRecoveryPassword"),
+    recoveryConfirm: byId("accountRecoveryConfirm"), recoverySubmit: byId("accountRecoverySubmit"), recoveryMessage: byId("accountRecoveryMessage"),
+    mfaChallengeForm: byId("accountMfaChallengeForm"), mfaChallengeCode: byId("accountMfaChallengeCode"),
+    mfaChallengeSubmit: byId("accountMfaChallengeSubmit"), mfaChallengeMessage: byId("accountMfaChallengeMessage"),
+    mfaChallengeSignOut: byId("accountMfaChallengeSignOut"), mfaStatus: byId("accountMfaStatus"), mfaMessage: byId("accountMfaMessage"),
+    mfaEnroll: byId("accountMfaEnroll"), mfaEnrollPanel: byId("accountMfaEnrollPanel"), mfaQr: byId("accountMfaQr"),
+    mfaSecret: byId("accountMfaSecret"), mfaEnrollForm: byId("accountMfaEnrollForm"), mfaEnrollCode: byId("accountMfaEnrollCode"),
+    mfaEnrollSubmit: byId("accountMfaEnrollSubmit"), mfaEnrollCancel: byId("accountMfaEnrollCancel"),
+    mfaUnenroll: byId("accountMfaUnenroll"), mfaUnenrollConfirm: byId("accountMfaUnenrollConfirm"),
+    mfaUnenrollCancel: byId("accountMfaUnenrollCancel"), mfaUnenrollSubmit: byId("accountMfaUnenrollSubmit"),
     avatar: byId("accountAvatar"), displayName: byId("accountDisplayName"),
     email: byId("accountEmail"), message: byId("accountMessage"), backupStatus: byId("cloudBackupStatus"),
     backup: byId("backupCloudData"), restore: byId("restoreCloudData"), restorePanel: byId("restoreConfirmPanel"),
@@ -24,6 +34,11 @@
   let currentSession = null;
   let pendingRestore = null;
   let autoRestoreUserId = null;
+  let recoveryMode = /(?:^|[&#?])type=recovery(?:&|$)/.test(window.location.hash + window.location.search);
+  let authReady = false;
+  let enrolledFactorId = null;
+  let pendingFactorId = null;
+  let renderSequence = 0;
   const sessionSubscribers = new Set();
   const AUTH_RETURN_KEY = "tile-auth-return-location";
   const AUTH_LINK_KEY = "tile-auth-link-google";
@@ -237,11 +252,20 @@
   }
 
   async function renderSession(session) {
+    const renderId = ++renderSequence;
     const previousUserId = currentSession?.user?.id;
     currentSession = session;
     if (previousUserId !== session?.user?.id) {
       pendingRestore = null;
       autoRestoreUserId = null;
+      enrolledFactorId = null;
+      pendingFactorId = null;
+      nodes.mfaQr?.removeAttribute("src");
+      if (nodes.mfaSecret) nodes.mfaSecret.textContent = "";
+      if (nodes.mfaEnrollCode) nodes.mfaEnrollCode.value = "";
+      if (nodes.mfaChallengeCode) nodes.mfaChallengeCode.value = "";
+      setHidden(nodes.mfaEnrollPanel, true);
+      setHidden(nodes.mfaUnenrollConfirm, true);
       setHidden(nodes.restorePanel, true);
       setMessage("");
     }
@@ -252,11 +276,35 @@
         ? `${user.user_metadata?.full_name || user.user_metadata?.name || "로그인됨"} · 계정 관리`
         : "로그인 및 계정 관리";
     }
-    setHidden(nodes.signedOut, Boolean(user));
-    setHidden(nodes.signedIn, !user);
+    authReady = false;
+    setHidden(nodes.signedOut, Boolean(user) || recoveryMode);
+    setHidden(nodes.signedIn, true);
+    setHidden(nodes.recoveryForm, !user || !recoveryMode);
+    setHidden(nodes.mfaChallengeForm, true);
     setMethodsMessage("");
+    if (!user || recoveryMode) {
+      sessionSubscribers.forEach((subscriber) => subscriber(null));
+      return;
+    }
+    try {
+      const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (renderId !== renderSequence) return;
+      if (error) throw error;
+      if (data.currentLevel === "aal1" && data.nextLevel === "aal2") {
+        setHidden(nodes.mfaChallengeForm, false);
+        sessionSubscribers.forEach((subscriber) => subscriber(null));
+        return;
+      }
+    } catch (error) {
+      if (renderId !== renderSequence) return;
+      setHidden(nodes.mfaChallengeForm, false);
+      nodes.mfaChallengeMessage.textContent = authErrorMessage(error, "2차 인증 상태를 확인하지 못했습니다. 다시 시도해 주세요.");
+      sessionSubscribers.forEach((subscriber) => subscriber(null));
+      return;
+    }
+    authReady = true;
+    setHidden(nodes.signedIn, false);
     sessionSubscribers.forEach((subscriber) => subscriber(session));
-    if (!user) return;
     const name = user.user_metadata?.full_name || user.user_metadata?.name || "Lightframe. 사용자";
     if (nodes.avatar) nodes.avatar.textContent = getInitial(user);
     if (nodes.displayName) nodes.displayName.textContent = name;
@@ -267,6 +315,7 @@
       if (byId("appSettingsModal")?.classList.contains("hidden")) openAccountSettings();
     }
     await renderLoginMethods(user.id);
+    await renderMfaStatus();
     await refreshBackupStatus();
   }
 
@@ -425,6 +474,157 @@
     } finally { setBusy(nodes.lightframeSignUp, false); }
   }
 
+  async function sendPasswordReset() {
+    if (!client) return;
+    const email = String(nodes.lightframeEmail?.value || "").trim();
+    if (!email || !nodes.lightframeEmail?.checkValidity()) {
+      nodes.lightframeEmail?.focus();
+      return setEmailMessage("재설정 메일을 받을 이메일 주소를 입력해 주세요.", "error");
+    }
+    setBusy(nodes.forgotPassword, true);
+    setEmailMessage("재설정 메일을 요청하고 있습니다.");
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: getAuthRedirectUrl() });
+      if (error) throw error;
+      setEmailMessage("해당 주소에 계정이 있다면 비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요.", "success");
+    } catch (error) {
+      setEmailMessage(authErrorMessage(error, "재설정 메일을 요청하지 못했습니다. 다시 시도해 주세요."), "error");
+    } finally { setBusy(nodes.forgotPassword, false); }
+  }
+
+  async function finishPasswordRecovery(event) {
+    event?.preventDefault();
+    if (!client || !recoveryMode || !currentSession?.user) return;
+    const password = String(nodes.recoveryPassword?.value || "");
+    if (password.length < 8 || password !== nodes.recoveryConfirm?.value) {
+      nodes.recoveryMessage.textContent = "8자 이상인 같은 비밀번호를 두 번 입력해 주세요.";
+      return;
+    }
+    setBusy(nodes.recoverySubmit, true);
+    nodes.recoveryMessage.textContent = "비밀번호를 변경하고 있습니다.";
+    try {
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      nodes.recoveryPassword.value = "";
+      nodes.recoveryConfirm.value = "";
+      recoveryMode = false;
+      await renderSession(currentSession);
+      setMethodsMessage("비밀번호가 변경됐습니다.", "success");
+    } catch (error) {
+      nodes.recoveryMessage.textContent = authErrorMessage(error, "비밀번호를 변경하지 못했습니다. 다시 시도해 주세요.");
+    } finally { setBusy(nodes.recoverySubmit, false); }
+  }
+
+  async function renderMfaStatus() {
+    if (!client || !currentSession?.user || !authReady) return;
+    const { data, error } = await client.auth.mfa.listFactors();
+    if (error) {
+      nodes.mfaStatus.textContent = "확인 실패";
+      nodes.mfaMessage.textContent = authErrorMessage(error, "2차 인증 상태를 확인하지 못했습니다.");
+      return;
+    }
+    enrolledFactorId = data.totp?.find((factor) => factor.status === "verified")?.id || null;
+    nodes.mfaStatus.textContent = enrolledFactorId ? "연결됨" : "사용 안 함";
+    setHidden(nodes.mfaEnroll, Boolean(enrolledFactorId));
+    setHidden(nodes.mfaUnenroll, !enrolledFactorId);
+  }
+
+  async function beginMfaEnrollment() {
+    if (!client || !authReady || enrolledFactorId) return;
+    setBusy(nodes.mfaEnroll, true);
+    nodes.mfaMessage.textContent = "인증 앱 연결을 준비하고 있습니다.";
+    try {
+      const { data, error } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "Tile" });
+      if (error) throw error;
+      if (!data?.id || !/^data:image\/svg\+xml(?:;[^,]*)?,/i.test(data.totp?.qr_code || "")) throw new Error("QR 코드를 불러오지 못했습니다.");
+      pendingFactorId = data.id;
+      nodes.mfaQr.src = data.totp.qr_code;
+      nodes.mfaSecret.textContent = data.totp.secret || "";
+      setHidden(nodes.mfaEnrollPanel, false);
+      nodes.mfaMessage.textContent = "인증 앱에 등록한 뒤 코드를 입력해 주세요.";
+    } catch (error) {
+      nodes.mfaMessage.textContent = authErrorMessage(error, "인증 앱 연결을 시작하지 못했습니다.");
+    } finally { setBusy(nodes.mfaEnroll, false); }
+  }
+
+  async function verifyMfaEnrollment(event) {
+    event?.preventDefault();
+    if (!client || !pendingFactorId) return;
+    const code = String(nodes.mfaEnrollCode?.value || "").trim();
+    if (!/^[0-9]{6}$/.test(code)) return;
+    setBusy(nodes.mfaEnrollSubmit, true);
+    try {
+      const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId: pendingFactorId });
+      if (challengeError) throw challengeError;
+      const { error } = await client.auth.mfa.verify({ factorId: pendingFactorId, challengeId: challenge.id, code });
+      if (error) throw error;
+      pendingFactorId = null;
+      nodes.mfaEnrollCode.value = "";
+      nodes.mfaQr.removeAttribute("src");
+      nodes.mfaSecret.textContent = "";
+      setHidden(nodes.mfaEnrollPanel, true);
+      nodes.mfaMessage.textContent = "2차 인증이 연결됐습니다. 다음 로그인부터 인증 앱 코드가 필요합니다.";
+      await renderMfaStatus();
+    } catch (error) {
+      nodes.mfaMessage.textContent = authErrorMessage(error, "인증 코드를 확인하지 못했습니다. 새 코드를 입력해 주세요.");
+    } finally { setBusy(nodes.mfaEnrollSubmit, false); }
+  }
+
+  async function cancelMfaEnrollment() {
+    if (!pendingFactorId || !client) return;
+    try {
+      const { error } = await client.auth.mfa.unenroll({ factorId: pendingFactorId });
+      if (error) throw error;
+      pendingFactorId = null;
+      nodes.mfaQr.removeAttribute("src");
+      nodes.mfaSecret.textContent = "";
+      setHidden(nodes.mfaEnrollPanel, true);
+      nodes.mfaMessage.textContent = "설정을 취소했습니다.";
+    } catch (error) {
+      nodes.mfaMessage.textContent = authErrorMessage(error, "설정을 취소하지 못했습니다. 다시 시도해 주세요.");
+    }
+  }
+
+  async function verifyMfaChallenge(event) {
+    event?.preventDefault();
+    if (!client || !currentSession?.user) return;
+    const code = String(nodes.mfaChallengeCode?.value || "").trim();
+    if (!/^[0-9]{6}$/.test(code)) return;
+    setBusy(nodes.mfaChallengeSubmit, true);
+    nodes.mfaChallengeMessage.textContent = "인증 코드를 확인하고 있습니다.";
+    try {
+      const { data: factors, error: listError } = await client.auth.mfa.listFactors();
+      if (listError) throw listError;
+      const factorId = factors.totp?.find((factor) => factor.status === "verified")?.id;
+      if (!factorId) throw new Error("등록된 인증 앱을 찾지 못했습니다.");
+      const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId });
+      if (challengeError) throw challengeError;
+      const { error } = await client.auth.mfa.verify({ factorId, challengeId: challenge.id, code });
+      if (error) throw error;
+      nodes.mfaChallengeCode.value = "";
+      nodes.mfaChallengeMessage.textContent = "";
+      const { data: sessionData } = await client.auth.getSession();
+      await renderSession(sessionData.session);
+    } catch (error) {
+      nodes.mfaChallengeMessage.textContent = authErrorMessage(error, "인증 코드가 맞지 않습니다. 새 코드를 입력해 주세요.");
+    } finally { setBusy(nodes.mfaChallengeSubmit, false); }
+  }
+
+  async function removeMfaFactor() {
+    if (!client || !authReady || !enrolledFactorId) return;
+    setBusy(nodes.mfaUnenrollSubmit, true);
+    try {
+      const { error } = await client.auth.mfa.unenroll({ factorId: enrolledFactorId });
+      if (error) throw error;
+      enrolledFactorId = null;
+      setHidden(nodes.mfaUnenrollConfirm, true);
+      nodes.mfaMessage.textContent = "2차 인증을 해제했습니다.";
+      await renderMfaStatus();
+    } catch (error) {
+      nodes.mfaMessage.textContent = authErrorMessage(error, "2차 인증을 해제하지 못했습니다.");
+    } finally { setBusy(nodes.mfaUnenrollSubmit, false); }
+  }
+
   async function backupCurrentData() {
     if (!client || !currentSession?.user) return;
     try {
@@ -490,12 +690,13 @@
   }
 
   async function deleteAccount() {
-    if (!currentSession?.access_token) return;
+    if (!authReady || !currentSession?.access_token) return;
     setBusy(nodes.confirmDelete, true);
     setMessage("계정과 클라우드 백업을 삭제하고 있습니다.");
     try {
       const response = await fetch("/api/account", { method: "DELETE", headers: { Authorization: `Bearer ${currentSession.access_token}` } });
       const body = await response.json().catch(() => ({}));
+      if (response.status === 403) throw new Error("계정을 삭제하려면 먼저 인증 앱 코드로 2차 인증을 완료해 주세요.");
       if (!response.ok) throw new Error(body.error || "계정을 삭제하지 못했습니다.");
       await client.auth.signOut({ scope: "local" });
       setHidden(nodes.deletePanel, true);
@@ -506,7 +707,7 @@
   }
 
   function openAccountSettings() {
-    if (currentSession?.user) void autoRestoreEmptyTimetable(currentSession.user.id);
+    if (currentSession?.user && authReady) void autoRestoreEmptyTimetable(currentSession.user.id);
     byId("appSettingsToggle")?.click();
     window.setTimeout(() => {
       const accountTab = document.querySelector('[data-settings-target="accountSettings"]');
@@ -533,6 +734,24 @@
     });
     nodes.lightframeEmailForm?.addEventListener("submit", signInWithLightframeAccount);
     nodes.lightframeSignUp?.addEventListener("click", signUpWithLightframeAccount);
+    nodes.forgotPassword?.addEventListener("click", sendPasswordReset);
+    nodes.recoveryForm?.addEventListener("submit", finishPasswordRecovery);
+    nodes.mfaChallengeForm?.addEventListener("submit", verifyMfaChallenge);
+    nodes.mfaChallengeSignOut?.addEventListener("click", async () => {
+      setBusy(nodes.mfaChallengeSignOut, true);
+      try {
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+      } catch (error) {
+        nodes.mfaChallengeMessage.textContent = authErrorMessage(error, "로그아웃하지 못했습니다.");
+      } finally { setBusy(nodes.mfaChallengeSignOut, false); }
+    });
+    nodes.mfaEnroll?.addEventListener("click", beginMfaEnrollment);
+    nodes.mfaEnrollForm?.addEventListener("submit", verifyMfaEnrollment);
+    nodes.mfaEnrollCancel?.addEventListener("click", cancelMfaEnrollment);
+    nodes.mfaUnenroll?.addEventListener("click", () => setHidden(nodes.mfaUnenrollConfirm, false));
+    nodes.mfaUnenrollCancel?.addEventListener("click", () => setHidden(nodes.mfaUnenrollConfirm, true));
+    nodes.mfaUnenrollSubmit?.addEventListener("click", removeMfaFactor);
     nodes.backup?.addEventListener("click", backupCurrentData);
     nodes.restore?.addEventListener("click", prepareRestore);
     nodes.cancelRestore?.addEventListener("click", () => { pendingRestore = null; setHidden(nodes.restorePanel, true); setMessage(""); });
@@ -554,11 +773,11 @@
 
   window.TileAuth = {
     getClient: () => client,
-    getSession: () => currentSession,
+    getSession: () => authReady ? currentSession : null,
     onSessionChange(subscriber) {
       if (typeof subscriber !== "function") return () => {};
       sessionSubscribers.add(subscriber);
-      subscriber(currentSession);
+      subscriber(authReady ? currentSession : null);
       return () => sessionSubscribers.delete(subscriber);
     },
     openAccountSettings,
@@ -580,11 +799,17 @@
     client = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     });
+    client.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") recoveryMode = true;
+      window.setTimeout(() => {
+        void renderSession(session);
+        if (event === "PASSWORD_RECOVERY") openAccountSettings();
+      }, 0);
+    });
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     if (data.session && restoreAuthReturnLocation()) return;
     await renderSession(data.session);
-    client.auth.onAuthStateChange((_event, session) => window.setTimeout(() => renderSession(session), 0));
   }
 
   init().catch((error) => {

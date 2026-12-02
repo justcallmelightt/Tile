@@ -4421,6 +4421,45 @@ button, input, textarea, select, option {
 
 .account-email-message[data-tone="error"] { color: #ff5a5f; }
 .account-email-message[data-tone="success"] { color: #34c759; }
+.account-link-action { justify-self: start; min-height: 36px; padding: 0 2px; border: 0; background: transparent; color: var(--text-soft); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.account-link-action:hover { color: var(--text); }
+.account-link-action:active { opacity: .65; }
+.account-link-action:focus-visible { outline: 2px solid var(--focus-glow); outline-offset: 3px; }
+.account-recovery-form { display: grid; gap: 14px; padding: 4px 0 8px; }
+.account-recovery-form[hidden] { display: none; }
+.account-recovery-form > strong { color: var(--text); font-size: 1.04rem; letter-spacing: -.02em; line-height: 1.15; }
+.account-recovery-form > p { margin: 0; color: var(--text-soft); font-size: .82rem; line-height: 1.5; }
+.account-recovery-form .setup-field { gap: 7px; }
+.account-recovery-form input { width: 100%; min-height: 46px; box-sizing: border-box; padding: 10px 13px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-soft); color: var(--text); font: inherit; }
+.account-recovery-form input:focus { outline: 2px solid var(--focus-glow); outline-offset: 2px; }
+.account-recovery-form .primary-action { min-height: 46px; border: 0; border-radius: 11px; background: var(--accent); color: var(--bg); font: inherit; font-weight: 650; cursor: pointer; }
+.account-recovery-form .primary-action:active { transform: scale(.985); opacity: .8; }
+.account-recovery-form .primary-action:focus-visible { outline: 2px solid var(--focus-glow); outline-offset: 3px; }
+.account-recovery-form .form-message { min-height: 0; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .account-link-action, .account-recovery-form .primary-action { transition: opacity 150ms ease; } .account-recovery-form .primary-action:active { transform: none; } }
+.account-mfa { display: grid; gap: 12px; padding: 22px 0; border-top: 1px solid var(--border); }
+.account-mfa-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.account-mfa-heading strong { color: var(--text); font-size: .9rem; font-weight: 650; letter-spacing: -.02em; }
+.account-mfa-heading span { color: var(--text-soft); font-size: .76rem; font-weight: 600; }
+.account-mfa > p, .account-mfa-setup > p { margin: 0; color: var(--text-soft); font-size: .81rem; line-height: 1.5; }
+.account-mfa > button { justify-self: start; min-height: 44px; padding-inline: 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-soft); color: var(--text); font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer; }
+.account-mfa > button[hidden], .account-mfa-setup[hidden] { display: none; }
+.account-mfa > button:hover { border-color: var(--text-soft); }
+.account-mfa > button:active { transform: scale(.98); opacity: .75; }
+.account-mfa > button:focus-visible { outline: 2px solid var(--focus-glow); outline-offset: 3px; }
+.account-mfa-setup { display: grid; justify-items: start; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-soft); }
+.account-mfa-setup img { display: block; width: min(200px, 100%); aspect-ratio: 1; padding: 10px; border-radius: 12px; background: #fff; box-sizing: border-box; }
+.account-mfa-setup code { max-width: 100%; overflow-wrap: anywhere; color: var(--text); font-size: .78rem; letter-spacing: .05em; }
+.account-mfa-code-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; width: 100%; }
+.account-mfa-code-form .setup-field { min-width: 0; gap: 6px; }
+.account-mfa-code-form input, .account-recovery-form #accountMfaChallengeCode { width: 100%; min-height: 44px; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--toggle-bg); color: var(--text); font: inherit; font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+.account-mfa-code-form input:focus { outline: 2px solid var(--focus-glow); outline-offset: 2px; }
+.account-mfa-code-form .primary-action { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--accent); color: var(--bg); font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer; }
+.account-mfa-code-form .primary-action:active { transform: scale(.98); opacity: .75; }
+.account-mfa-setup .account-link-action { min-height: 30px; }
+.account-mfa .form-message { min-height: 0; margin: 0; color: var(--text-soft); font-size: .76rem; line-height: 1.45; }
+@media (max-width: 540px) { .account-mfa-code-form { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .account-mfa > button, .account-mfa-code-form .primary-action { transition: opacity 150ms ease; } .account-mfa > button:active, .account-mfa-code-form .primary-action:active { transform: none; } }
 
 .account-avatar {
   display: inline-flex;
