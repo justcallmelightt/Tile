@@ -2568,14 +2568,14 @@ function openPeriodEditor(row, scheduleItem) {
   periodEditMode.classList.remove("mode-hidden");
   if (periodEditTitle) periodEditTitle.textContent = `${period} 시간`;
   if (periodEditDescription) {
-    periodEditDescription.textContent = "전체 요일의 기본 시간이나 특정 요일만의 시간을 바꿀 수 있습니다.";
+    periodEditDescription.textContent = "같은 시간을 모든 요일에 쓰거나, 요일마다 따로 지정하세요.";
   }
   if (periodDaySelect) periodDaySelect.value = "all";
   if (periodStartInput) periodStartInput.value = scheduleItem?.start || "";
   if (periodEndInput) periodEndInput.value = scheduleItem?.end || "";
   if (periodFormMessage) periodFormMessage.textContent = "";
   showSubjectOverlay();
-  window.setTimeout(() => periodStartInput?.focus(), 80);
+  window.setTimeout(() => periodEditTitle?.focus({ preventScroll: true }), 80);
 }
 
 periodDaySelect?.addEventListener("change", () => {

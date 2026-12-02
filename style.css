@@ -5829,3 +5829,49 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
   .settings-card .settings-secondary-actions .secondary-action { transition: opacity 150ms ease; }
   .settings-card .settings-secondary-actions .secondary-action:active { transform: none; }
 }
+
+/* Period editor: a compact work surface with one clear save action. */
+#subjectModal:has(#periodEditMode:not(.mode-hidden)) {
+  width: min(92vw, 520px);
+  padding: 32px;
+}
+#subjectModal:has(#periodEditMode:not(.mode-hidden)) #closeModal { top: 26px; right: 26px; }
+#periodEditMode { padding-top: 0; }
+#periodEditMode h2 {
+  margin: 0 42px 0 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+#periodEditMode h2:focus { outline: none; }
+#periodEditMode .subject-edit-context {
+  max-width: 360px;
+  margin: 10px 0 26px !important;
+  font-size: .89rem !important;
+  font-weight: 450 !important;
+  line-height: 1.55;
+}
+#periodEditMode .subject-form-field { gap: 9px; }
+#periodEditMode .subject-form-field > span { font-size: .81rem; }
+#periodEditMode .subject-form-field select,
+#periodEditMode .subject-form-field input { min-height: 50px; font-size: .96rem; }
+#periodEditMode .subject-form-field input:focus,
+#periodEditMode .subject-form-field select:focus { border-color: var(--text-soft); box-shadow: 0 0 0 2px var(--focus-glow-soft); }
+#periodEditMode .period-time-grid { gap: 14px; margin-top: 18px; }
+#periodEditMode #periodFormMessage:not(:empty) { margin-top: 16px; }
+#periodEditMode .subject-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 26px; }
+#periodEditMode .subject-actions button { min-height: 50px; margin: 0; font-size: .9rem; }
+#periodEditMode #periodEditSave { border-color: var(--text); background: var(--text); color: var(--surface-strong); }
+#periodEditMode #periodEditSave:hover { background: var(--text); opacity: .86; box-shadow: none; transform: none; }
+#periodEditMode #periodEditSave:active,
+#periodEditMode #periodEditCancel:active { transform: scale(.98); }
+@media (max-width: 600px) {
+  #subjectModal:has(#periodEditMode:not(.mode-hidden)) { padding: 26px 24px; }
+  #subjectModal:has(#periodEditMode:not(.mode-hidden)) #closeModal { top: 20px; right: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #periodEditMode .subject-actions button { transition: opacity 150ms ease; }
+  #periodEditMode #periodEditSave:active,
+  #periodEditMode #periodEditCancel:active { transform: none; opacity: .72; }
+}
