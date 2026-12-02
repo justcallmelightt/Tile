@@ -4048,7 +4048,7 @@ function setSetupStartView(view, animate = true) {
     };
     if (animate) animateSchoolSetupLayout(change, choosing ? choices : school);
     else change();
-    if (animate) (choosing ? document.getElementById("setupChooseSchool") : schoolInput)?.focus({ preventScroll: true });
+    if (animate) (choosing ? document.getElementById("setupChooseSchool") : document.getElementById("setupTitle"))?.focus({ preventScroll: true });
 }
 
 function openStartChoices() {
@@ -4069,7 +4069,7 @@ function openSchoolSettings({ choose = false } = {}) {
     document.body.classList.add("modal-open");
     opening.then((completed) => {
       if (completed && !setupModal.classList.contains("hidden")) {
-        (choose ? document.getElementById("setupChooseSchool") : schoolInput)?.focus({ preventScroll: true });
+        (choose ? document.getElementById("setupChooseSchool") : document.getElementById("setupTitle"))?.focus({ preventScroll: true });
       }
     });
 }

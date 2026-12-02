@@ -5927,3 +5927,37 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
   #subjectEditMode .subject-actions button { transition: opacity 150ms ease; }
   #subjectEditMode .subject-actions button:active { transform: none; opacity: .72; }
 }
+
+/* School setup uses a single form hierarchy across search, class, and review. */
+#setupModal .setup-card { width: min(92vw, 548px); gap: 20px; padding: 32px; }
+#setupModal .setup-header { align-items: flex-start; }
+#setupModal .setup-header h2 { font-size: 1.55rem; font-weight: 700; line-height: 1.12; letter-spacing: -.035em; }
+#setupModal .setup-header h2:focus { outline: none; }
+#setupModal .setup-subtitle { max-width: 380px; margin-top: 10px; font-size: .89rem; font-weight: 450; line-height: 1.55; }
+#setupModal #closeSchoolSettings { flex: none; width: 36px; height: 36px; }
+#setupModal .setup-school-panel { gap: 18px; }
+#setupModal .setup-progress { gap: 0; padding: 0 0 18px; border-bottom: 1px solid var(--border); }
+#setupModal .setup-progress > span { justify-content: center; padding: 0; border-radius: 0; background: transparent; font-size: .79rem; }
+#setupModal .setup-progress > span.is-active { background: transparent; }
+#setupModal .setup-progress b { width: 20px; height: 20px; }
+#setupModal .setup-field { gap: 9px; }
+#setupModal .setup-field > span { font-size: .81rem; }
+#setupModal #schoolInput,
+#setupModal #gradeInput,
+#setupModal #classInput { min-height: 50px; font-size: .96rem; }
+#setupModal .selected-school-info { padding: 15px 16px; }
+#setupModal .selected-school-info span { font-size: .72rem; }
+#setupModal .selected-school-info strong { font-size: .83rem; }
+#setupModal .setup-row { gap: 14px; }
+#setupModal .setup-actions { margin-top: 16px; }
+#setupModal #saveSchool { min-height: 50px; font-size: .9rem; }
+#setupModal #saveSchool:hover { transform: none; opacity: .86; }
+#setupModal #saveSchool:active { transform: scale(.985); }
+@media (max-width: 600px) {
+  #setupModal .setup-card { width: min(94vw, 520px); padding: 26px 24px; }
+  #setupModal .setup-progress > span { font-size: .74rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #setupModal #saveSchool { transition: opacity 150ms ease; }
+  #setupModal #saveSchool:active { transform: none; opacity: .72; }
+}
