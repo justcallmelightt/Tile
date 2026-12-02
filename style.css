@@ -5675,6 +5675,7 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
 }
 
 /* Settings dialog study: one quiet surface, with hierarchy built from type and space. */
+#appSettingsModal { align-items: flex-start; padding-top: clamp(24px, 14dvh, 128px); }
 .settings-card {
   width: min(92vw, 620px);
   max-height: min(90dvh, 820px);
@@ -5806,6 +5807,7 @@ body.light-mode .after-school-dialog .after-school-remove.is-confirming { color:
 .settings-card .account-session-actions { margin-top: 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .settings-card .tile-reset-section { margin-top: 8px; }
 @media (max-width: 600px) {
+  #appSettingsModal { padding-top: 12px; }
   .settings-card { width: min(100%, 520px); max-height: calc(100dvh - 24px); padding: 24px 22px 28px; }
   .settings-card .setup-header { padding-bottom: 20px; }
   .settings-card .settings-section { padding-top: 22px; }

@@ -167,7 +167,7 @@ function setSetupDialogVisible(dialog, visible) {
   const wasHidden = dialog.classList.contains("hidden");
   const fromOpacity = wasHidden ? "0" : getComputedStyle(dialog).opacity;
   const fromTransform = wasHidden
-    ? isSchoolSetup ? "translateY(20px) scale(.972)" : "translateY(12px) scale(.985)"
+    ? isSchoolSetup ? "translateY(20px) scale(.972)" : isAppSettings ? "scale(.975)" : "translateY(12px) scale(.985)"
     : card ? getComputedStyle(card).transform : "none";
   const fromCardOpacity = wasHidden ? 0 : card ? getComputedStyle(card).opacity : 1;
   const fromCardFilter = wasHidden ? isSchoolSetup ? "blur(4px)" : "blur(2px)" : card ? getComputedStyle(card).filter : "none";
@@ -180,13 +180,13 @@ function setSetupDialogVisible(dialog, visible) {
     return Promise.resolve(true);
   }
   const reduced = dialogReduceMotion.matches;
-  const duration = reduced ? 150 : isAppSettings ? visible ? 300 : 200 : visible ? isSchoolSetup ? 410 : 360 : 230;
+  const duration = reduced ? 150 : isAppSettings ? visible ? 240 : 170 : visible ? isSchoolSetup ? 410 : 360 : 230;
   const backdrop = dialog.animate([{ opacity: fromOpacity }, { opacity: visible ? 1 : 0 }], {
     duration, easing: visible ? "cubic-bezier(.22,1,.36,1)" : "cubic-bezier(.4,0,1,1)", fill: "forwards"
   });
   const surface = card.animate([
     { transform: reduced ? "none" : fromTransform, opacity: fromCardOpacity, filter: reduced || isAppSettings ? "none" : fromCardFilter },
-    { transform: reduced ? "none" : visible ? "translateY(0) scale(1)" : "translateY(6px) scale(.99)", opacity: visible ? 1 : 0, filter: reduced || isAppSettings ? "none" : visible ? "blur(0px)" : "blur(2px)" }
+    { transform: reduced ? "none" : visible ? "translateY(0) scale(1)" : isAppSettings ? "scale(.99)" : "translateY(6px) scale(.99)", opacity: visible ? 1 : 0, filter: reduced || isAppSettings ? "none" : visible ? "blur(0px)" : "blur(2px)" }
   ], { duration, easing: visible ? "cubic-bezier(.22,1,.36,1)" : "cubic-bezier(.4,0,1,1)", fill: "forwards" });
   dialogMotionState.set(dialog, [backdrop, surface]);
   return backdrop.finished.then(() => {
@@ -4403,14 +4403,11 @@ schoolSettingsToggle?.addEventListener("click", () => {
 });
 
 const settingsSectionMotion = new WeakMap();
-let activeSettingsIndex = 0;
 function setSettingsSection(sectionId = "mealSettings") {
   const title = document.getElementById("appSettingsTitle");
   const subtitle = appSettingsModal?.querySelector(".setup-header .setup-subtitle");
   if (title) title.textContent = "Tile 설정";
   if (subtitle) subtitle.textContent = "화면, 급식, 데이터와 계정을 관리합니다.";
-  const nextIndex = Math.max(0, Array.from(settingsNavButtons).findIndex((button) => button.dataset.settingsTarget === sectionId));
-  const direction = Math.sign(nextIndex - activeSettingsIndex);
   settingsNavButtons.forEach((button) => {
     const isActive = button.dataset.settingsTarget === sectionId;
     button.classList.toggle("is-active", isActive);
@@ -4425,12 +4422,11 @@ function setSettingsSection(sectionId = "mealSettings") {
     section.hidden = !isActive;
     if (isActive && wasHidden && section.animate && !appSettingsModal?.classList.contains("hidden")) {
       settingsSectionMotion.set(section, section.animate([
-        { opacity: 0, transform: dialogReduceMotion.matches ? "none" : `translateX(${direction * 10}px)` },
-        { opacity: 1, transform: "none" }
-      ], { duration: dialogReduceMotion.matches ? 150 : 240, easing: "cubic-bezier(.22,1,.36,1)" }));
+        { opacity: 0 },
+        { opacity: 1 }
+      ], { duration: dialogReduceMotion.matches ? 150 : 170, easing: "ease-out" }));
     }
   });
-  activeSettingsIndex = nextIndex;
 
   const settingsActions = saveAppSettings?.closest(".setup-actions");
   if (settingsActions) settingsActions.hidden = sectionId !== "mealSettings";
