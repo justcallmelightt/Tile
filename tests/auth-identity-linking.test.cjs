@@ -62,5 +62,29 @@ test('Google account can add password and then sees email login available', asyn
   assert.equal(ui.newPassword.value, '');
   assert.equal(ui.emailStatus.textContent, '연결됨');
   assert.equal(ui.addPasswordForm.hidden, true);
-  assert.match(messages.at(-1)[0], /같은 계정/);
+  assert.match(messages.at(-1)[0], /Lightframe 로그인을 확인/);
+});
+
+test('password setup stays visibly complete when an older Auth service omits the email identity', async () => {
+  const ui = nodes();
+  const storage = new Map();
+  const context = {
+    client: { auth: {
+      updateUser: async () => ({ error: null }),
+      getUserIdentities: async () => ({ data: { identities: [{ provider: 'google' }] }, error: null }),
+    } },
+    currentSession: { user: { id: 'google-user' } }, nodes: ui,
+    localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+    setBusy: (node, value) => { node.disabled = value; },
+    setHidden: (node, value) => { node.hidden = value; },
+    setMethodsMessage: () => {},
+    sessionStorage: { getItem: () => null }, AUTH_LINK_KEY: 'tile-auth-link-google',
+  };
+  context.renderLoginMethods = load('renderLoginMethods', context);
+  await load('addEmailPassword', context)({ preventDefault() {} });
+  assert.equal(storage.get('tile-lightframe-password:google-user'), '1');
+  assert.equal(ui.emailStatus.textContent, '비밀번호 설정됨');
+  assert.equal(ui.linkEmail.disabled, true);
+  assert.equal(ui.addPasswordForm.hidden, true);
+  assert.equal(ui.linkEmail.dataset.linked, 'true');
 });

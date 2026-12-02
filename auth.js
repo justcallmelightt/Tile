@@ -277,8 +277,12 @@
     const identities = data?.identities || [];
     const hasGoogle = identities.some((identity) => identity.provider === "google");
     const hasEmail = identities.some((identity) => identity.provider === "email");
+    let passwordSetHere = false;
+    try { passwordSetHere = localStorage.getItem(`tile-lightframe-password:${userId}`) === "1"; }
+    catch (_error) { /* Storage may be unavailable in a private browser. */ }
+    const canUseLightframe = hasEmail || passwordSetHere;
     if (nodes.googleStatus) nodes.googleStatus.textContent = hasGoogle ? "연결됨" : "연결하기";
-    if (nodes.emailStatus) nodes.emailStatus.textContent = hasEmail ? "연결됨" : "연결하기";
+    if (nodes.emailStatus) nodes.emailStatus.textContent = hasEmail ? "연결됨" : passwordSetHere ? "비밀번호 설정됨" : "비밀번호 설정";
     if (nodes.linkGoogle) {
       nodes.linkGoogle.disabled = hasGoogle;
       nodes.linkGoogle.dataset.linked = String(hasGoogle);
@@ -286,12 +290,13 @@
       nodes.linkGoogle.title = hasGoogle ? "Google 연결됨" : "Google 연결하기";
     }
     if (nodes.linkEmail) {
-      nodes.linkEmail.disabled = hasEmail;
-      nodes.linkEmail.dataset.linked = String(hasEmail);
-      nodes.linkEmail.setAttribute("aria-label", hasEmail ? "Lightframe 이메일 연결됨" : "Lightframe 이메일 연결하기");
-      nodes.linkEmail.title = hasEmail ? "Lightframe 이메일 연결됨" : "Lightframe 이메일 연결하기";
+      nodes.linkEmail.disabled = canUseLightframe;
+      nodes.linkEmail.dataset.linked = String(canUseLightframe);
+      const lightframeStatus = hasEmail ? "Lightframe 로그인 연결됨" : passwordSetHere ? "Lightframe 로그인 비밀번호 설정됨" : "Lightframe 로그인 비밀번호 설정";
+      nodes.linkEmail.setAttribute("aria-label", lightframeStatus);
+      nodes.linkEmail.title = lightframeStatus;
     }
-    if (hasEmail) {
+    if (canUseLightframe) {
       setHidden(nodes.addPasswordForm, true);
       nodes.linkEmail?.setAttribute("aria-expanded", "false");
     }
@@ -328,9 +333,17 @@
     try {
       const { error } = await client.auth.updateUser({ password });
       if (error) throw error;
+      try { localStorage.setItem(`tile-lightframe-password:${currentSession.user.id}`, "1"); }
+      catch (_error) { /* The current session can still show the result. */ }
       if (nodes.newPassword) nodes.newPassword.value = "";
+      setHidden(nodes.addPasswordForm, true);
+      nodes.linkEmail.disabled = true;
+      nodes.linkEmail.dataset.linked = "true";
+      if (nodes.emailStatus) nodes.emailStatus.textContent = "비밀번호 설정됨";
+      nodes.linkEmail.setAttribute("aria-label", "Lightframe 로그인 비밀번호 설정됨");
+      nodes.linkEmail.setAttribute("aria-expanded", "false");
       await renderLoginMethods(currentSession.user.id);
-      setMethodsMessage("Lightframe 로그인을 추가했습니다. 다음부터 같은 계정으로 로그인할 수 있습니다.", "success");
+      setMethodsMessage("비밀번호를 설정했습니다. 다음 로그인에서 Lightframe 로그인을 확인해 주세요.", "success");
     } catch (error) {
       setMethodsMessage(authErrorMessage(error, "Lightframe 로그인을 추가하지 못했습니다."), "error");
     } finally { setBusy(nodes.addPassword, false); }
