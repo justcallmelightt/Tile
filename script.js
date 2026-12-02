@@ -5155,7 +5155,7 @@ function openTileDemo() {
   setTileDemoScene(0);
   cancelAnimationFrame(tileTourFrame);
   positionTileTour();
-  window.setTimeout(() => tileDemoClose?.focus(), 80);
+  window.setTimeout(() => tileDemo?.querySelector('.tile-demo-shell')?.focus({ preventScroll: true }), 80);
 }
 
 function closeTileDemo(options = {}) {
