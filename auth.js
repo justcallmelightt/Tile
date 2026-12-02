@@ -67,19 +67,21 @@
     nodes.methodsMessage.dataset.tone = tone;
   }
   function setStartState(title, description, canCreate = false) {
+    const panel = document.querySelector(".account-start-panel");
     const heading = byId("accountStartTitle");
     const detail = byId("accountStartDescription");
     const create = byId("accountChooseStart");
     if (heading) heading.textContent = title;
     if (detail) detail.textContent = description;
     setHidden(create, !canCreate);
+    setHidden(panel, false);
   }
 
   async function autoRestoreEmptyTimetable(userId) {
     if (!client) return;
     if (window.TileApp?.hasLocalTimetable?.()) {
       autoRestoreUserId = userId;
-      setStartState("이 기기의 시간표를 사용 중", "계정 백업으로 바꾸려면 아래 클라우드 백업 관리에서 직접 불러오세요.");
+      setHidden(document.querySelector(".account-start-panel"), true);
       return;
     }
     if (autoRestoreUserId === userId) return;

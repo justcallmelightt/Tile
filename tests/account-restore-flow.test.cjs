@@ -37,11 +37,13 @@ test('account backup management remains available for manual replacement', () =>
 test('automatic restore applies a valid backup only when this device has no timetable', async () => {
   const payload = { version: 1, values: { tile_user: JSON.stringify({ school: { name: '학교' } }) } };
   let restored = null;
+  const startPanel = { hidden: true };
   const context = {
     client: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { payload }, error: null }) }) }) }) },
     currentSession: { user: { id: 'user-1' } }, autoRestoreUserId: null,
     window: { TileApp: { hasLocalTimetable: () => false, restoreAccountBackup: (value) => { restored = value; } } },
     sessionStorage: { removeItem: () => {} }, AUTH_START_KEY: 'start',
+    document: { querySelector: () => startPanel }, setHidden: (node, hidden) => { node.hidden = hidden; },
     setStartState: () => {}, setMessage: () => {}, authErrorMessage: () => 'error'
   };
   await helper('autoRestoreEmptyTimetable', context)('user-1');
@@ -51,6 +53,7 @@ test('automatic restore applies a valid backup only when this device has no time
   restored = null;
   await helper('autoRestoreEmptyTimetable', context)('user-1');
   assert.equal(restored, null);
+  assert.equal(startPanel.hidden, true);
 });
 
 test('automatic restore leaves a timetable created while the backup request is pending untouched', async () => {
