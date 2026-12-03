@@ -4404,6 +4404,8 @@ schoolSettingsToggle?.addEventListener("click", () => {
 
 const settingsSectionMotion = new WeakMap();
 function setSettingsSection(sectionId = "mealSettings") {
+  const card = appSettingsModal?.querySelector('.settings-card');
+  if (card) card.scrollTop = 0;
   const title = document.getElementById("appSettingsTitle");
   const subtitle = appSettingsModal?.querySelector(".setup-header .setup-subtitle");
   if (title) title.textContent = "Tile 설정";
@@ -4459,6 +4461,8 @@ function openAppSettings() {
   updateLastSyncValue();
   updateUndoAvailability();
   setSetupDialogVisible(appSettingsModal, true);
+  const card = appSettingsModal.querySelector('.settings-card');
+  if (card) card.scrollTop = 0;
   document.body.classList.add("modal-open");
 }
 
