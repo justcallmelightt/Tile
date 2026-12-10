@@ -3171,6 +3171,8 @@ function syncFloatingTopbar() {
   const remainingTimeEl = document.getElementById("remainingTime");
   const dayRemainingTimeEl = document.getElementById("dayRemainingTime");
   const currentRoomEl = document.getElementById("currentRoom");
+  const currentRoomLabelEl = document.getElementById("currentRoomLabel");
+  const topbarRoomLabelEl = document.getElementById("topbarRoomLabel");
   const readDisplayText = (element, fallback) => (
     element?.dataset?.timeText
     || element?.dataset?.displayText
@@ -3193,6 +3195,7 @@ function syncFloatingTopbar() {
   writeRollingText(topbarRemaining, readDisplayText(remainingTimeEl, "계산 중..."), "topbar-period-remaining-time");
   writeRollingText(topbarDayRemaining, readDisplayText(dayRemainingTimeEl, "계산 중..."), "topbar-day-remaining-time");
   writeRollingText(topbarRoom, readDisplayText(currentRoomEl, "확인 중..."), "topbar-current-room");
+  if (topbarRoomLabelEl) topbarRoomLabelEl.textContent = currentRoomLabelEl?.textContent || "현재 교실";
 }
 
 function updateFloatingTopbar() {
@@ -3398,7 +3401,11 @@ function getCurrentSubjectAndRoom(currentSchedule, dayOfWeek) {
   }
 
   if (currentSchedule.type === "break") {
-    return { subject: "쉬는시간", room: "이동 시간" };
+    const nextSchedule = getNextScheduleAfter(toMinutes(currentSchedule.start), dayOfWeek);
+    const next = nextSchedule && !nextSchedule.merged
+      ? getCurrentSubjectAndRoom(nextSchedule, dayOfWeek)
+      : null;
+    return { subject: "쉬는시간", room: next?.subject ? next.room : "미지정" };
   }
 
   if (currentSchedule.merged) {
@@ -3432,7 +3439,7 @@ function getCurrentSubjectAndRoom(currentSchedule, dayOfWeek) {
     || classroomMap[subject];
   return {
     subject,
-    room: room ? `교실: ${room}` : "미지정"
+    room: room || "미지정"
   };
 }
 
@@ -3458,6 +3465,7 @@ function updateCurrentStatus() {
   const dayRemainingTimeLabelEl = document.getElementById("dayRemainingTimeLabel");
   const dayRemainingTimeEl = document.getElementById("dayRemainingTime");
   const currentRoomEl = document.getElementById("currentRoom");
+  const currentRoomLabelEl = document.getElementById("currentRoomLabel");
   const todayLabelEl = document.getElementById("todayLabel");
 
 if (currentTimeEl) {
@@ -3473,6 +3481,7 @@ if (currentTimeEl) {
     || localStorage.getItem("tile-start-mode") === "manual"
     || Boolean(document.querySelector("#timetable td[data-subject]"));
   if (!hasTimetable || needsSchoolTimeSetup()) {
+    if (currentRoomLabelEl) currentRoomLabelEl.textContent = "현재 교실";
     if (currentPeriodEl) renderRollingStyleText(currentPeriodEl, hasTimetable ? "일과 시간 설정 필요" : "시간표 미설정", "current-period");
     if (remainingTimeLabelEl) remainingTimeLabelEl.textContent = "교시 남은 시간";
     if (remainingTimeEl) renderRollingStyleText(remainingTimeEl, "—", "period-remaining-time");
@@ -3523,6 +3532,7 @@ if (currentTimeEl) {
   if (currentSchedule) {
     const remaining = toMinutes(currentSchedule.end) - currentMinutes;
     const { subject, room } = getCurrentSubjectAndRoom(currentSchedule, dayOfWeek);
+    if (currentRoomLabelEl) currentRoomLabelEl.textContent = currentSchedule.type === "break" ? "다음 교실" : "현재 교실";
 
     if (currentPeriodEl) {
       if (currentSchedule.type === "break") {
@@ -3548,6 +3558,7 @@ if (currentTimeEl) {
         : room;
     }
   } else {
+    if (currentRoomLabelEl) currentRoomLabelEl.textContent = "현재 교실";
     if (currentPeriodEl) renderRollingStyleText(currentPeriodEl, "일과 시간 아님", "current-period");
     if (remainingTimeEl) renderRollingStyleText(remainingTimeEl, "일과 시간 아님", "period-remaining-time");
     if (currentRoomEl) currentRoomEl.textContent = "현재 교실 정보 없음";
