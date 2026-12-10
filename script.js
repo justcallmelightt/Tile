@@ -3538,7 +3538,7 @@ if (currentTimeEl) {
       if (currentSchedule.type === "break") {
         renderRollingStyleText(currentPeriodEl, `${currentSchedule.name} (${formatScheduleDuration(currentSchedule)})`, "current-period");
       } else if (!subject) {
-        renderRollingStyleText(currentPeriodEl, "일과 시간 아님", "current-period");
+        renderRollingStyleText(currentPeriodEl, `${currentSchedule.name} · 과목 정보 없음`, "current-period");
       } else if (currentSchedule.merged) {
         renderRollingStyleText(currentPeriodEl, `${currentSchedule.name} (${formatScheduleDuration(currentSchedule)})`, "current-period");
       } else {
@@ -3547,9 +3547,7 @@ if (currentTimeEl) {
     }
 
     if (remainingTimeEl) {
-      renderRollingStyleText(remainingTimeEl, !subject && currentSchedule.type === "schedule"
-        ? "일과 시간 아님"
-        : formatPeriodRemainingTime(remaining), "period-remaining-time");
+      renderRollingStyleText(remainingTimeEl, formatPeriodRemainingTime(remaining), "period-remaining-time");
     }
 
     if (currentRoomEl) {
