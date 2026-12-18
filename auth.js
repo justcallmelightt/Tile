@@ -56,7 +56,10 @@
     if (window.supabase?.createClient) return Promise.resolve();
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8/dist/umd/supabase.min.js";
+      // The package's own UMD build is already minified and has a stable hash,
+      // unlike jsDelivr's generated .min.js, so the browser can verify it (SRI).
+      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8/dist/umd/supabase.js";
+      script.integrity = "sha256-kT+U2zOzlKl9NMBYNHAJBTrC2VNEWcCZDrCFlKEI0u4=";
       script.async = true;
       script.crossOrigin = "anonymous";
       script.addEventListener("load", resolve, { once: true });
