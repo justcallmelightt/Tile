@@ -222,12 +222,31 @@
     return true;
   }
 
+  const AUTH_ERROR_MESSAGES = {
+    access_denied: "Google 로그인이 취소되었습니다. 다시 시도해주세요.",
+    bad_oauth_state: "로그인 요청이 만료되었습니다. 처음부터 다시 시도해주세요.",
+    bad_oauth_callback: "Google 로그인 응답을 확인하지 못했습니다. 다시 시도해주세요.",
+    flow_state_expired: "로그인 요청이 만료되었습니다. 처음부터 다시 시도해주세요.",
+    flow_state_not_found: "로그인 요청이 만료되었습니다. 처음부터 다시 시도해주세요.",
+    otp_expired: "인증 링크가 만료되었습니다. 새 링크를 요청해주세요.",
+    identity_already_exists: "이 Google 계정은 이미 다른 Tile 계정에 연결되어 있습니다.",
+    provider_disabled: "지금은 Google 로그인을 사용할 수 없습니다. 잠시 후 다시 시도해주세요."
+  };
+
+  // URL의 error_description은 누구나 조작할 수 있으므로 화면에 그대로 보여주지 않습니다.
+  function authErrorMessage(errorCode, description) {
+    if (String(description || "").startsWith("Unable to exchange external code")) {
+      return "Google 로그인 연결 설정에 문제가 있습니다. 잠시 후 다시 시도하거나 관리자에게 알려주세요.";
+    }
+    return AUTH_ERROR_MESSAGES[errorCode] || "인증을 완료하지 못했습니다. 잠시 후 다시 시도해주세요.";
+  }
+
   function consumeAuthError() {
     const url = new URL(window.location.href);
     const hashParams = new URLSearchParams(url.hash.startsWith("#error=") ? url.hash.slice(1) : "");
     const errorCode = url.searchParams.get("error_code") || hashParams.get("error_code");
     if (!errorCode) return;
-    const description = url.searchParams.get("error_description") || hashParams.get("error_description") || "인증 제공자 설정을 확인해주세요.";
+    const description = url.searchParams.get("error_description") || hashParams.get("error_description") || "";
     ["error", "error_code", "error_description", "sb"].forEach((key) => url.searchParams.delete(key));
     if (url.hash.startsWith("#error=")) url.hash = "";
     const returnLocation = readAuthReturnLocation();
@@ -237,9 +256,7 @@
     sessionStorage.removeItem(AUTH_LINK_KEY);
     window.setTimeout(() => window.TileApp?.notify?.(
       wasLinking ? "Google 계정을 연결하지 못했습니다" : "Google 로그인을 완료하지 못했습니다",
-      description.startsWith("Unable to exchange external code")
-        ? "Google 로그인 연결 설정에 문제가 있습니다. 잠시 후 다시 시도하거나 관리자에게 알려주세요."
-        : description,
+      authErrorMessage(errorCode, description),
       { tone: "error" }
     ), 0);
   }
