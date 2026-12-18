@@ -7,6 +7,7 @@ const ALLOWED_ORIGINS = new Set([
 const PREVIEW_ORIGIN = /^https:\/\/tile-[a-z0-9-]+-justgivemethespotlights-projects\.vercel\.app$/;
 const ANONYMOUS_SHARE_TTL_DAYS = 30;
 const ANONYMOUS_SHARE_HOURLY_LIMIT = 5;
+const PUBLIC_SHARE_COLUMNS = "id,title,description,payload,scopes,created_at,updated_at";
 
 interface ShareRequest {
   method?: string;
@@ -86,7 +87,7 @@ async function createAnonymousShare(request: ShareRequest, response: ShareRespon
   });
   if (!cleanupResponse.ok) console.error("Supabase anonymous timetable share cleanup failed", cleanupResponse.status);
   const expiresAt = new Date(Date.now() + ANONYMOUS_SHARE_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const upstream = await fetch(`${supabaseUrl}/rest/v1/tile_timetable_shares`, {
+  const upstream = await fetch(`${supabaseUrl}/rest/v1/tile_timetable_shares?select=${PUBLIC_SHARE_COLUMNS}`, {
     method: "POST",
     headers: {
       apikey: secretKey, Authorization: `Bearer ${secretKey}`, Accept: "application/vnd.pgrst.object+json",
@@ -99,7 +100,7 @@ async function createAnonymousShare(request: ShareRequest, response: ShareRespon
     return response.status(502).json({ error: "짧은 공유 링크를 저장하지 못했습니다." });
   }
   const share = await upstream.json() as Record<string, unknown>;
-  return response.status(201).json({ share });
+  return response.status(201).json({ share: { ...share, expires_at: expiresAt } });
 }
 
 export default async function handler(request: ShareRequest, response: ShareResponse): Promise<ShareResponse> {
@@ -120,7 +121,7 @@ export default async function handler(request: ShareRequest, response: ShareResp
     id: `eq.${id}`,
     is_active: "eq.true",
     or: `(expires_at.is.null,expires_at.gt.${new Date().toISOString()})`,
-    select: "id,title,description,payload,scopes,created_at,updated_at",
+    select: PUBLIC_SHARE_COLUMNS,
     limit: "1"
   });
   const upstream = await fetch(`${supabaseUrl}/rest/v1/tile_timetable_shares?${query.toString()}`, {
