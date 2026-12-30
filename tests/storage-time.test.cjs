@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
+const model = require('./load-model.cjs');
 
 // Exercise the production helpers without booting the DOM-driven application.
 const source = readFileSync(`${__dirname}/../script.js`, 'utf8');
@@ -13,7 +14,7 @@ function helper(name, globals = {}) {
 }
 
 test('time ranges reject reversed, equal, malformed and out-of-range times', () => {
-  const parse = helper('parseTimeRange');
+  const parse = model.parseTimeRange;
   for (const value of ['', '09:10 - 08:20', '08:20 - 08:20', '24:00 - 25:00', '08:60 - 09:10', 'invalid']) {
     assert.equal(parse(value), null, value);
   }
@@ -43,37 +44,30 @@ test('blocked storage falls back without throwing', () => {
 });
 
 test('explicit empty cell survives loading while malformed subjects are ignored', () => {
-  const cell = { dataset: {} };
-  const rendered = [];
+  const cell = {};
+  const written = [];
   const load = helper('loadCellEdits', {
     CELL_EDIT_STORAGE_KEY: 'cells',
     localStorage: { getItem: () => JSON.stringify({ '방과후 A_0': '', '방과후 A_1': {} }) },
     document: { querySelector: () => ({ querySelectorAll: () => [cell, cell] }) },
-    renderSubjectCell: (target, subject) => rendered.push(subject),
+    setTimetableCell: (target, patch) => written.push({ ...patch }),
     console,
   });
   load();
-  assert.deepEqual(rendered, ['']);
-  assert.equal(cell.dataset.source, 'local');
+  assert.deepEqual(written, [{ subject: '', source: 'local' }]);
 });
 
 test('Monday end follows actual lessons, not the former 16:30 constant', () => {
-  const row = (name, subject, spanning = false) => ({
-    dataset: { period: name },
-    querySelectorAll: () => spanning
-      ? [{ hasAttribute: () => true }]
-      : Array.from({ length: 5 }, () => ({ dataset: { subject }, hasAttribute: () => false })),
-  });
-  const rows = [row('종례', '', true), row('석식', '', true), row('방과후 3', '수학')];
-  const getScheduleItemForDay = (item, day) => ({ ...item, ...(item?.dayRanges?.[String(day)] || {}) });
-  const end = helper('getDayScheduleEnd', {
-    scheduleRanges: [{ name: '종례', end: '16:30', dayRanges: { 1: { start: '15:40', end: '16:10' } } }, { name: '석식', end: '18:20' }, { name: '방과후 3', end: '20:50' }],
-    getScheduleItemForDay,
-    document: { querySelectorAll: selector => selector.startsWith('thead')
-      ? Array.from({ length: 5 }, (_, i) => ({ dataset: { day: i + 1 } })) : rows },
-  });
+  const store = model.createTimetableStore();
+  for (let day = 0; day < 5; day += 1) store.set('방과후 3', day, { subject: '수학' });
+  const ranges = [
+    { name: '종례', start: '15:50', end: '16:30', merged: true, dayRanges: { 1: { start: '15:40', end: '16:10' } } },
+    { name: '석식', start: '17:20', end: '18:20', merged: true },
+    { name: '방과후 3', start: '20:00', end: '20:50' },
+  ];
+  const end = day => model.getDayScheduleEnd(ranges, store, day);
   assert.equal(end(1), '20:50');
-  rows.pop();
+  ranges.pop();
   assert.equal(end(1), '16:10');
   assert.equal(end(2), '16:30');
   assert.equal(end(0), null);

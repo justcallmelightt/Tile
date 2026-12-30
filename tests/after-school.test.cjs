@@ -43,12 +43,14 @@ function setup(saved = {}, blocked = false) {
   };
   vm.runInNewContext(readFileSync(`${__dirname}/../after-school.js`, 'utf8'), context);
   const noop = () => {};
+  const renamed = [];
   context.window.initAfterSchool({ scheduleRanges, readJsonStorage: () => saved,
     pushUndoSnapshot: () => ({}), restoreSnapshot: noop, showToast: noop,
     openSubjectEditor: noop, openPeriodEditor: noop, updateRowTimeText: noop,
     applyTodayOnlyMode: noop, updateCurrentStatus: noop, loadCellEdits: noop,
-    applyRoomBadges: noop, updateMemoIndicators: noop });
-  return { node, scheduleRanges, tbody, stored: () => stored, storage, add(start, end, name = '') {
+    applyRoomBadges: noop, updateMemoIndicators: noop,
+    renamePeriod: (from, to) => renamed.push([from, to]) });
+  return { node, renamed, scheduleRanges, tbody, stored: () => stored, storage, add(start, end, name = '') {
     node('afterSchoolName').value = name;
     node('afterSchoolStart').value = start; node('afterSchoolEnd').value = end;
     node('afterSchoolForm').fire('submit');
@@ -98,6 +100,7 @@ test('custom names persist and renaming keeps edited subjects under the new key'
   form.children[0].value = '수학 심화';
   form.fire('submit');
   assert.equal(app.stored().items[0].name, '수학 심화');
+  assert.deepEqual(app.renamed, [['방과후 3', '수학 심화']]);
   assert.equal(JSON.parse(app.storage.get('tile-cell-edits'))['수학 심화_0'], '수학');
   assert.equal(JSON.parse(app.storage.get('tile-subject-memos'))['수학 심화_0'], '숙제');
   assert.ok(JSON.parse(app.storage.get('tile-schedule-edits'))['수학 심화']);

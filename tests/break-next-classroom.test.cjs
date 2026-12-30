@@ -1,30 +1,19 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const vm = require('node:vm');
+const model = require('./load-model.cjs');
 
-const script = readFileSync(`${__dirname}/../script.js`, 'utf8');
-
-function extract(name) {
-  const start = script.indexOf(`function ${name}(`);
-  assert.ok(start >= 0, `${name} exists`);
-  const end = script.indexOf('\n}\n', start) + 2;
-  assert.ok(end > start, `${name} closes`);
-  return script.slice(start, end);
-}
+const ranges = [
+  { name: '2교시', start: '09:20', end: '10:10' },
+  { name: '3교시', start: '10:20', end: '11:10' },
+];
 
 function makeStatus(rooms) {
-  const cell = { dataset: { subject: '수학', source: 'neis', neisRoom: rooms.neis || '' } };
-  const row = { querySelectorAll: () => [cell, cell, cell, cell, cell] };
-  const context = {
-    document: { querySelector: () => row },
-    classroomMap: { 수학: rooms.default || '' },
-    getCellStorageIndex: () => 2,
-    getCellInfo: () => ({ room: rooms.saved || '' }),
-    getNextScheduleAfter: () => ({ name: '3교시', type: 'schedule' }),
-    toMinutes: () => 600,
-  };
-  return vm.runInNewContext(`${extract('getCurrentSubjectAndRoom')}; getCurrentSubjectAndRoom`, context);
+  const store = model.createTimetableStore();
+  store.set('3교시', 2, { subject: '수학', source: 'neis', room: rooms.neis || '' });
+  const resolveRoom = (period, day) => model.resolveCellInfo(
+    store.get(period, day), { room: rooms.saved || '' }, { 수학: rooms.default || '' }, {}
+  ).room;
+  return (current, day) => model.getCurrentSubjectAndRoom(ranges, store, current, day, resolveRoom);
 }
 
 test('break shows the next lesson classroom, preferring the saved room', () => {

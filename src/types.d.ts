@@ -136,10 +136,9 @@ interface TileAppBridge {
     values: Record<string, unknown>;
   }) => void;
   renderRollingText?: (element: HTMLElement, text: string, key: string) => void;
-  renderSubjectCell?: (cell: HTMLTableCellElement, subject: string) => void;
-  setCellInfoByCell?: (
+  setTimetableCell?: (
     cell: HTMLTableCellElement,
-    info: { room: string; teacher: string }
+    patch: { subject: string; source: "neis"; room: string; teacher: string }
   ) => void;
   refresh?: () => void;
   setMealDate?: (serviceDate: string) => void;

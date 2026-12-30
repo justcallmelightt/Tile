@@ -100,6 +100,7 @@ window.initAfterSchool = function (app) {
           nodes.delete(oldName);
           nodes.set(newName, row);
           row.dataset.period = newName;
+          app.renamePeriod(oldName, newName);
           const header = row.querySelector('th');
           if (header?.firstChild) header.firstChild.textContent = newName;
           row.querySelectorAll('td').forEach((cell, index) => cell.setAttribute('aria-label', `${newName} ${['월', '화', '수', '목', '금'][index]}요일 과목 편집`));

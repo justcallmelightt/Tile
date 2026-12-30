@@ -1,3 +1,15 @@
+const {
+  createTimetableStore,
+  format12Hour,
+  formatBeforeSchoolTime,
+  formatRemainingTime,
+  formatScheduleDuration,
+  getScheduleItemForDay,
+  getScheduleProgress,
+  parseTimeRange,
+  toMinutes
+} = window.TileTimetable;
+const timetable = createTimetableStore();
 const classroomMap = {};
 const teacherMap = {};
 
@@ -337,8 +349,7 @@ let activeTimetableShare = null;
 let timetableShareMode = "create";
 let modalRestoreTarget = null;
 let overlayDismissBlockUntil = 0;
-const defaultCellSubjectMap = new Map();
-const defaultCellInfoMap = new Map();
+let defaultTimetable = new Map();
 
 const rollingCharacterAnimations = new WeakMap();
 const rollingTextPreviousMap = new Map();
@@ -1279,8 +1290,9 @@ function hideSubjectModes() {
 }
 
 function getCellSourceLabel(cell) {
-  if (cell?.dataset.source === "local") return { label: "직접 수정", className: "source-local" };
-  if (cell?.dataset.source === "neis") return { label: "NEIS", className: "source-neis" };
+  const source = cell ? getTimetableCell(cell).source : "default";
+  if (source === "local") return { label: "직접 수정", className: "source-local" };
+  if (source === "neis") return { label: "NEIS", className: "source-neis" };
   return { label: "기본값", className: "" };
 }
 
@@ -1398,39 +1410,34 @@ function getCellStorageIndex(row, cell) {
   return cells.indexOf(cell);
 }
 
-function getDefaultCellSubject(row, index) {
-  return defaultCellSubjectMap.get(`${row.dataset.period}_${index}`) || "";
+// 셀 데이터를 바꾸는 유일한 통로. 데이터를 먼저 바꾸고 화면을 맞춘다.
+function setTimetableCell(cell, patch) {
+  const row = cell.closest("tr");
+  const next = timetable.set(row.dataset.period, getCellStorageIndex(row, cell), patch);
+  if ("subject" in patch) renderSubjectCell(cell, next.subject);
+}
+
+function getTimetableCell(cell) {
+  const row = cell.closest("tr");
+  return timetable.get(row.dataset.period, getCellStorageIndex(row, cell));
+}
+
+function getDisplayInfo(row, index) {
+  return window.TileTimetable.resolveCellInfo(
+    timetable.get(row.dataset.period, index), getCellInfo(row, index), classroomMap, teacherMap
+  );
 }
 
 function captureDefaultCellSubjects() {
-  defaultCellSubjectMap.clear();
-  defaultCellInfoMap.clear();
-  document.querySelectorAll("tbody tr[data-period]").forEach((row) => {
-    row.querySelectorAll("td").forEach((cell, index) => {
-      if (cell.hasAttribute("colspan")) return;
-      const key = `${row.dataset.period}_${index}`;
-      defaultCellSubjectMap.set(key, cell.dataset.subject || "");
-      defaultCellInfoMap.set(key, {
-        source: cell.dataset.source || "default",
-        room: cell.dataset.neisRoom || "",
-        teacher: cell.dataset.neisTeacher || ""
-      });
-      if (!cell.dataset.source) cell.dataset.source = "default";
-    });
-  });
+  defaultTimetable = timetable.snapshot();
 }
 
 function restoreDefaultCellSubjects() {
   document.querySelectorAll("tbody tr[data-period]").forEach((row) => {
     row.querySelectorAll("td").forEach((cell, index) => {
       if (cell.hasAttribute("colspan")) return;
-      renderSubjectCell(cell, getDefaultCellSubject(row, index));
-      const info = defaultCellInfoMap.get(`${row.dataset.period}_${index}`);
-      cell.dataset.source = info?.source || "default";
-      if (info?.room) cell.dataset.neisRoom = info.room;
-      else delete cell.dataset.neisRoom;
-      if (info?.teacher) cell.dataset.neisTeacher = info.teacher;
-      else delete cell.dataset.neisTeacher;
+      setTimetableCell(cell, defaultTimetable.get(getCellInfoKey(row, index))
+        || { subject: "", source: "default", room: "", teacher: "" });
     });
   });
   applyRoomBadges();
@@ -1497,15 +1504,16 @@ function openSubjectEditor(cell, row, index) {
   selectedSubjectRow = row;
   selectedSubjectIndex = index;
 
-  const subject = cell.dataset.subject || "";
+  const current = timetable.get(row.dataset.period, index);
+  const { subject } = current;
   const memos = readJsonStorage(SUBJECT_MEMO_STORAGE_KEY);
   const memoKey = getCellMemoKey(row, index);
   const cellInfo = getCellInfo(row, index);
 
   subjectEditDraft = {
     name: subject,
-    room: cellInfo.room || cell.dataset.neisRoom || classroomMap[subject] || "",
-    teacher: cellInfo.teacher || cell.dataset.neisTeacher || teacherMap[subject] || "",
+    room: cellInfo.room || current.room || classroomMap[subject] || "",
+    teacher: cellInfo.teacher || current.teacher || teacherMap[subject] || "",
     memo: memos[memoKey] || ""
   };
   showSingleSubjectEditor();
@@ -1525,7 +1533,7 @@ function captureSingleSubjectDraft() {
 
 function showSingleSubjectEditor() {
   if (!selectedSubjectCell || !selectedSubjectRow || !subjectEditMode) return;
-  const subject = selectedSubjectCell.dataset.subject || "";
+  const { subject } = getTimetableCell(selectedSubjectCell);
   const draft = subjectEditDraft || { name: subject, room: "", teacher: "", memo: "" };
 
   hideSubjectModes();
@@ -1655,7 +1663,8 @@ function getSubjectBulkTargets(subject) {
   return Array.from(document.querySelectorAll("tbody tr[data-period]")).flatMap((row) => (
     Array.from(row.querySelectorAll("td"))
       .map((cell, index) => ({ row, cell, index }))
-      .filter(({ cell }) => !cell.hasAttribute("colspan") && cell.dataset.subject === subject)
+      .filter(({ cell, index }) => !cell.hasAttribute("colspan")
+        && timetable.get(row.dataset.period, index).subject === subject)
   ));
 }
 
@@ -1679,7 +1688,7 @@ function updateBulkSelectionSummary() {
 function openSubjectBulkEditor() {
   if (!selectedSubjectCell || !subjectBulkMode || !subjectBulkRows) return;
 
-  const selectedSubject = selectedSubjectCell.dataset.subject || "";
+  const selectedSubject = getTimetableCell(selectedSubjectCell).subject;
   const pendingDraft = captureSingleSubjectDraft();
   subjectBulkTargets = getSubjectBulkTargets(selectedSubject);
   if (!selectedSubject || !subjectBulkTargets.length) return;
@@ -1695,10 +1704,9 @@ function openSubjectBulkEditor() {
   if (subjectBulkMemo) subjectBulkMemo.value = pendingDraft.memo;
   subjectBulkRows.textContent = "";
 
-  subjectBulkTargets.forEach(({ row, cell, index }, targetIndex) => {
-    const subject = cell.dataset.subject || "";
+  subjectBulkTargets.forEach(({ row, index }, targetIndex) => {
+    const { subject } = timetable.get(row.dataset.period, index);
     const memoKey = getCellMemoKey(row, index);
-    const cellInfo = getCellInfo(row, index);
     const rowEl = document.createElement("label");
     rowEl.className = "subject-bulk-row";
 
@@ -1723,10 +1731,7 @@ function openSubjectBulkEditor() {
 
     const meta = document.createElement("span");
     meta.className = "subject-bulk-meta";
-    const room = cellInfo.room
-      || (cell.dataset.source === "neis" ? cell.dataset.neisRoom : "")
-      || classroomMap[subject]
-      || "교실 미지정";
+    const room = getDisplayInfo(row, index).room || "교실 미지정";
     const hasMemo = Boolean((memos[memoKey] || "").trim());
     meta.textContent = hasMemo ? `${room} · 메모 있음` : room;
     rowEl.appendChild(meta);
@@ -1773,8 +1778,7 @@ function saveBulkSubjectEdits() {
 
     const memoKey = getCellMemoKey(row, index);
 
-    renderSubjectCell(cell, subject);
-    cell.dataset.source = "local";
+    setTimetableCell(cell, { subject, source: "local" });
     saveCellEdit(row.dataset.period, index, subject);
     saveCellInfo(row, index, { room, teacher });
 
@@ -1810,8 +1814,7 @@ subjectEditSave?.addEventListener("click", () => {
   const memoKey = getCellMemoKey(selectedSubjectRow, selectedSubjectIndex);
 
   const undoSnapshot = pushUndoSnapshot("과목 수정");
-  renderSubjectCell(selectedSubjectCell, subject);
-  selectedSubjectCell.dataset.source = "local";
+  setTimetableCell(selectedSubjectCell, { subject, source: "local" });
   saveCellEdit(selectedSubjectRow.dataset.period, selectedSubjectIndex, subject);
 
   const memos = readJsonStorage(SUBJECT_MEMO_STORAGE_KEY);
@@ -1847,10 +1850,7 @@ document.getElementById("subjectEditClear")?.addEventListener("click", () => {
     writeJsonStorage(SUBJECT_MEMO_STORAGE_KEY, memos);
     writeJsonStorage(CELL_INFO_EDIT_STORAGE_KEY, info);
     writeJsonStorage(CELL_EDIT_STORAGE_KEY, edits);
-    renderSubjectCell(selectedSubjectCell, "");
-    delete selectedSubjectCell.dataset.neisRoom;
-    delete selectedSubjectCell.dataset.neisTeacher;
-    selectedSubjectCell.dataset.source = "local";
+    setTimetableCell(selectedSubjectCell, { subject: "", source: "local", room: "", teacher: "" });
     renderDailyHomeroomSchedule();
     updateCurrentStatus();
     closeSubjectModal();
@@ -2118,79 +2118,8 @@ function updateIPhoneSafeZone() {
   document.body.classList.toggle("has-iphone-safe-zone", isIPhone);
 }
 
-function toMinutes(timeText) {
-  const [hour, minute] = timeText.split(":").map(Number);
-  return hour * 60 + minute;
-}
-
-function format12Hour(timeText) {
-  const [hourText, minuteText] = timeText.split(":");
-  const hour = Number(hourText);
-  const minute = minuteText;
-  const period = hour < 12 ? "오전" : "오후";
-  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
-  return `${period} ${displayHour}:${minute}`;
-}
-
-function formatRelativeDuration(diffMinutes, suffix) {
-  const rawSeconds = diffMinutes * 60;
-  const nearestSecond = Math.round(rawSeconds);
-  // Snap floating-point noise at whole-second boundaries without discarding real milliseconds.
-  const totalSeconds = Math.max(0, Math.abs(rawSeconds - nearestSecond) < 1e-7
-    ? nearestSecond
-    : Math.ceil(rawSeconds));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const parts = [];
-
-  if (days > 0) parts.push(`${days}일`);
-  if (hours > 0) parts.push(`${hours}시간`);
-  if (minutes > 0) parts.push(`${minutes}분`);
-  parts.push(`${String(seconds).padStart(2, "0")}초`);
-
-  return `${parts.join(" ")} ${suffix}`;
-}
-
-function formatScheduleDuration(scheduleItem) {
-  if (!scheduleItem?.start || !scheduleItem?.end) return "";
-
-  const durationMinutes = Math.max(0, Math.round(toMinutes(scheduleItem.end) - toMinutes(scheduleItem.start)));
-  const hours = Math.floor(durationMinutes / 60);
-  const minutes = durationMinutes % 60;
-
-  if (hours > 0 && minutes > 0) return `${hours}시간 ${minutes}분`;
-  if (hours > 0) return `${hours}시간`;
-  return `${minutes}분`;
-}
-
-function formatRemainingTime(diffMinutes) {
-  if (diffMinutes <= 0) return "곧 종료";
-  return formatRelativeDuration(diffMinutes, "남음");
-}
-
-function formatPeriodRemainingTime(diffMinutes) {
-  if (diffMinutes <= 0) return "곧 종료";
-  return formatRelativeDuration(diffMinutes, "남음");
-}
-
-function formatBeforeSchoolTime(diffMinutes) {
-  if (diffMinutes <= 0) return "곧 시작";
-  return formatRelativeDuration(diffMinutes, "전");
-}
-
-function getScheduleItemForDay(item, dayOfWeek) {
-  if (!item) return null;
-  const override = item.dayRanges?.[String(dayOfWeek)];
-  if (!override || !parseTimeRange(`${override.start} - ${override.end}`)) return { ...item };
-  return { ...item, start: override.start, end: override.end };
-}
-
 function getScheduleRangesForDay(dayOfWeek) {
-  return scheduleRanges
-    .map((item) => getScheduleItemForDay(item, dayOfWeek))
-    .sort((a, b) => a.start.localeCompare(b.start));
+  return window.TileTimetable.getScheduleRangesForDay(scheduleRanges, dayOfWeek);
 }
 
 function getShareableScheduleEdits() {
@@ -2205,149 +2134,31 @@ function getShareableScheduleEdits() {
   }]));
 }
 
-function getNextSchoolStartDiffMinutes(now, includeToday = false) {
-  const startOffset = includeToday ? 0 : 1;
-
-  for (let offset = startOffset; offset <= 7; offset += 1) {
-    const nextDate = new Date(now);
-    nextDate.setDate(now.getDate() + offset);
-
-    const day = nextDate.getDay();
-    if (!(day >= 1 && day <= 5)) continue;
-    const dayStartMinutes = toMinutes(getScheduleRangesForDay(day)[0].start);
-
-    const startDate = new Date(
-      nextDate.getFullYear(),
-      nextDate.getMonth(),
-      nextDate.getDate(),
-      Math.floor(dayStartMinutes / 60),
-      dayStartMinutes % 60,
-      0,
-      0
-    );
-    const diffMinutes = (startDate.getTime() - now.getTime()) / 60000;
-    if (diffMinutes > 0) return diffMinutes;
-  }
-
-  return null;
-}
-
 function formatNextSchoolStartFromNow(now, currentMinutes, dayOfWeek) {
-  const dayStartMinutes = toMinutes(getScheduleRangesForDay(dayOfWeek)[0].start);
-  if (dayOfWeek >= 1 && dayOfWeek <= 5 && currentMinutes < dayStartMinutes) {
-    return formatBeforeSchoolTime(dayStartMinutes - currentMinutes);
-  }
-
-  const nextStartDiff = getNextSchoolStartDiffMinutes(now);
-  return nextStartDiff !== null ? formatRelativeDuration(nextStartDiff, "전") : "일과 시간 아님";
+  return window.TileTimetable.formatNextSchoolStart(scheduleRanges, now, currentMinutes, dayOfWeek);
 }
 
 function getCurrentSchedule(minutesNow, dayOfWeek) {
-  const daySchedule = getScheduleRangesForDay(dayOfWeek);
-  for (const item of daySchedule) {
-    const start = toMinutes(item.start);
-    const end = toMinutes(item.end);
-    if (minutesNow >= start && minutesNow < end) {
-      return { ...item, type: "schedule" };
-    }
-  }
-  
-  for (let i = 0; i < daySchedule.length - 1; i++) {
-    const prevEnd = toMinutes(daySchedule[i].end);
-    const nextStart = toMinutes(daySchedule[i + 1].start);
-    if (minutesNow >= prevEnd && minutesNow < nextStart) {
-      return {
-        name: "쉬는시간",
-        start: daySchedule[i].end,
-        end: daySchedule[i + 1].start,
-        type: "break"
-      };
-    }
-  }
-
-  return null;
-}
-
-function getScheduleProgress(scheduleItem, minutesNow) {
-  const start = toMinutes(scheduleItem.start);
-  const end = toMinutes(scheduleItem.end);
-  const duration = end - start;
-
-  if (duration <= 1) return 0;
-
-  const remainingWholeMinutes = Math.max(1, Math.min(duration, Math.ceil(end - minutesNow)));
-  const passedMinuteSteps = duration - remainingWholeMinutes;
-  const progress = (passedMinuteSteps / (duration - 1)) * 100;
-
-  return Math.max(0, Math.min(100, progress));
+  return window.TileTimetable.getCurrentSchedule(scheduleRanges, minutesNow, dayOfWeek);
 }
 
 function getNextScheduleAfter(minutesNow, dayOfWeek) {
-  for (const item of getScheduleRangesForDay(dayOfWeek)) {
-    const start = toMinutes(item.start);
-    if (minutesNow < start) {
-      return { ...item, type: "schedule" };
-    }
-  }
-  return null;
+  return window.TileTimetable.getNextScheduleAfter(scheduleRanges, minutesNow, dayOfWeek);
 }
 
 function getDayScheduleEnd(dayOfWeek) {
-  if (!(dayOfWeek >= 1 && dayOfWeek <= 5)) {
-    return null;
-  }
-
-  const headerCells = document.querySelectorAll("thead th[data-day]");
-  const tableDayIndex = Array.from(headerCells).findIndex(
-    (cell) => Number(cell.dataset.day) === dayOfWeek
-  );
-
-  if (tableDayIndex === -1) {
-    return null;
-  }
-
-  let latestEnd = null;
-
-  document.querySelectorAll("tbody tr[data-period]").forEach((row) => {
-    const periodName = row.dataset.period;
-    const scheduleItem = getScheduleItemForDay(
-      scheduleRanges.find((item) => item.name === periodName),
-      dayOfWeek
-    );
-    if (!scheduleItem) return;
-
-    const cells = row.querySelectorAll("td");
-    if (cells.length === 1 && cells[0].hasAttribute("colspan")) {
-      // Dinner alone does not extend a day with no after-school lesson.
-      if (periodName !== "석식" && (!latestEnd || scheduleItem.end > latestEnd)) latestEnd = scheduleItem.end;
-      return;
-    }
-
-    if (cells.length === 5) {
-      const targetCell = cells[tableDayIndex];
-      if (!targetCell) return;
-
-      const hasSubject = Boolean(targetCell.dataset.subject);
-      if (hasSubject) {
-        if (!latestEnd || scheduleItem.end > latestEnd) latestEnd = scheduleItem.end;
-      }
-    }
-  });
-
-  const dailyHomeroom = document.querySelector?.(`.daily-homeroom-cell[data-homeroom-day="${dayOfWeek}"]`);
-  const homeroomEnd = dailyHomeroom?.dataset.homeroomEnd;
-  if (homeroomEnd && (!latestEnd || homeroomEnd > latestEnd)) latestEnd = homeroomEnd;
-
-  return latestEnd;
+  // 학교 연결이나 직접 만들기 전에는 종례를 표시하지 않으므로 일과 종료에도 넣지 않는다.
+  const visibleRanges = isTimetableStarted()
+    ? scheduleRanges
+    : scheduleRanges.filter((item) => item.name !== "종례");
+  return window.TileTimetable.getDayScheduleEnd(visibleRanges, timetable, dayOfWeek);
 }
 
 function applyRoomBadges() {
   const cells = document.querySelectorAll("td[data-subject]");
   cells.forEach((cell) => {
-    const subject = cell.dataset.subject;
     const row = cell.closest("tr");
-    const cellIndex = getCellStorageIndex(row, cell);
-    const cellInfo = getCellInfo(row, cellIndex);
+    const { room, teacher } = getDisplayInfo(row, getCellStorageIndex(row, cell));
     const subjectWrap = cell.querySelector(".subject");
     if (!subjectWrap) return;
 
@@ -2357,9 +2168,6 @@ function applyRoomBadges() {
     const existingTeacher = subjectWrap.querySelector(".teacher-info");
     if (existingTeacher) existingTeacher.remove();
 
-    const room = cellInfo.room
-      || (cell.dataset.source === "neis" ? cell.dataset.neisRoom : "")
-      || classroomMap[subject];
     if (room) {
       const roomTag = document.createElement("span");
       roomTag.className = "room-info";
@@ -2367,9 +2175,6 @@ function applyRoomBadges() {
       subjectWrap.appendChild(roomTag);
     }
 
-    const teacher = cellInfo.teacher
-      || (cell.dataset.source === "neis" ? cell.dataset.neisTeacher : "")
-      || teacherMap[subject];
     if (teacher) {
       const teacherTag = document.createElement("span");
       teacherTag.className = "teacher-info";
@@ -2404,18 +2209,6 @@ function saveScheduleEdit(period, start, end, day = "all") {
     };
   }
   localStorage.setItem(SCHEDULE_EDIT_STORAGE_KEY, JSON.stringify(edits));
-}
-
-function parseTimeRange(input) {
-  if (!input) return null;
-  const match = input.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);
-  if (!match) return null;
-  const [_, h1, m1, h2, m2] = match.map(Number);
-  if (h1 > 23 || m1 > 59 || h2 > 23 || m2 > 59) return null;
-  if (h2 * 60 + m2 <= h1 * 60 + m1) return null;
-  const start = `${String(h1).padStart(2, "0")}:${String(m1).padStart(2, "0")}`;
-  const end = `${String(h2).padStart(2, "0")}:${String(m2).padStart(2, "0")}`;
-  return { start, end };
 }
 
 function updateRowTimeText(row, scheduleItemOrStart, legacyEnd = "") {
@@ -2501,12 +2294,6 @@ function setSubjectInfo(subject, info = {}) {
   applyRoomBadges();
 }
 
-function setCellInfoByCell(cell, info = {}) {
-  if (!cell) return;
-  cell.dataset.neisRoom = info.room || "";
-  cell.dataset.neisTeacher = info.teacher || "";
-}
-
 function loadScheduleEdits() {
   const saved = localStorage.getItem(SCHEDULE_EDIT_STORAGE_KEY);
   if (!saved) return;
@@ -2550,8 +2337,7 @@ function loadCellEdits() {
       const cells = row.querySelectorAll("td");
       const targetCell = cells[Number(day)];
       if (!targetCell) return;
-      renderSubjectCell(targetCell, subject);
-      targetCell.dataset.source = "local";
+      setTimetableCell(targetCell, { subject, source: "local" });
     });
   } catch (error) {
     console.error(error);
@@ -2835,13 +2621,18 @@ quickTimesForm?.addEventListener("submit", event => {
   });
 });
 
+function isTimetableStarted() {
+  return Boolean(getSavedTileUser()?.school?.name)
+    || localStorage.getItem("tile-start-mode") === "manual";
+}
+
 function renderDailyHomeroomSchedule() {
-  const timetable = document.getElementById("timetable");
+  const timetableEl = document.getElementById("timetable");
   const homeroomRow = document.querySelector('tbody tr[data-period="종례"]');
   const homeroomItem = scheduleRanges.find((item) => item.name === "종례");
-  if (!timetable || !homeroomRow || !homeroomItem) return;
+  if (!timetableEl || !homeroomRow || !homeroomItem) return;
 
-  timetable.querySelectorAll(".daily-homeroom-cell").forEach((cell) => {
+  timetableEl.querySelectorAll(".daily-homeroom-cell").forEach((cell) => {
     cell.classList.remove("daily-homeroom-cell");
     cell.classList.add("empty-cell");
     delete cell.dataset.homeroomDay;
@@ -2849,8 +2640,7 @@ function renderDailyHomeroomSchedule() {
     delete cell.dataset.homeroomEnd;
     cell.replaceChildren();
   });
-  const hasTimetable = Boolean(getSavedTileUser()?.school?.name)
-    || localStorage.getItem("tile-start-mode") === "manual";
+  const hasTimetable = isTimetableStarted();
   homeroomRow.style.display = hasTimetable ? "" : "none";
   if (!hasTimetable) return;
 
@@ -2881,7 +2671,7 @@ function renderDailyHomeroomSchedule() {
       return (getScheduleItemForDay(firstItem, day)?.start || "")
         .localeCompare(getScheduleItemForDay(secondItem, day)?.start || "");
     });
-    const lastLessonIndex = orderedLessonRows.findLastIndex((row) => Boolean(row.querySelectorAll("td")[day - 1]?.dataset.subject));
+    const lastLessonIndex = orderedLessonRows.findLastIndex((row) => Boolean(timetable.get(row.dataset.period, day - 1).subject));
     const lastLessonRow = orderedLessonRows[lastLessonIndex];
     const nextLessonRow = orderedLessonRows[lastLessonIndex + 1];
     const nextCell = nextLessonRow?.querySelectorAll("td")[day - 1];
@@ -2893,7 +2683,7 @@ function renderDailyHomeroomSchedule() {
     );
     const canUseNextEmptySlot = Boolean(
       homeroomItem.dayRanges?.[String(day)]
-      && nextCell && !nextCell.dataset.subject
+      && nextCell && !timetable.get(nextLessonRow.dataset.period, day - 1).subject
       && lastLessonTime && nextLessonTime
       && toMinutes(start) >= toMinutes(lastLessonTime.end)
       && toMinutes(end) <= toMinutes(nextLessonTime.end)
@@ -2999,8 +2789,7 @@ function enableTileEditing() {
           return;
         }
 
-        const subject = cell.dataset.subject || "";
-        if (!subject) return;
+        if (!timetable.get(row.dataset.period, index).subject) return;
 
         openSubjectEditor(cell, row, index);
       });
@@ -3396,51 +3185,16 @@ function renderFloatingTimeline(currentSchedule, highlightSchedule, dayOfWeek, p
 }
 
 function getCurrentSubjectAndRoom(currentSchedule, dayOfWeek) {
-  if (!currentSchedule) {
-    return { subject: "일과 시간 아님", room: "일과 시간 아님" };
-  }
-
-  if (currentSchedule.type === "break") {
-    const nextSchedule = getNextScheduleAfter(toMinutes(currentSchedule.start), dayOfWeek);
-    const next = nextSchedule && !nextSchedule.merged
-      ? getCurrentSubjectAndRoom(nextSchedule, dayOfWeek)
-      : null;
-    return { subject: "쉬는시간", room: next?.subject ? next.room : "미지정" };
-  }
-
-  if (currentSchedule.merged) {
-    return { subject: currentSchedule.name, room: "공통 일정" };
-  }
-
-  if (!(dayOfWeek >= 1 && dayOfWeek <= 5)) {
-    return { subject: "", room: "일과 시간 아님" };
-  }
-
-  const currentRow = document.querySelector(`tbody tr[data-period="${currentSchedule.name}"]`);
-  if (!currentRow) {
-    return { subject: currentSchedule.name, room: "미지정" };
-  }
-
-  const cells = currentRow.querySelectorAll("td");
-  if (cells.length !== 5) {
-    return { subject: currentSchedule.name, room: "미지정" };
-  }
-
-  const currentCell = cells[dayOfWeek - 1];
-  const subject = currentCell && currentCell.dataset ? currentCell.dataset.subject || "" : "";
-  if (!subject) {
-    return { subject: "", room: "일과 시간 아님" };
-  }
-
-  const currentCellIndex = getCellStorageIndex(currentRow, currentCell);
-  const cellInfo = getCellInfo(currentRow, currentCellIndex);
-  const room = cellInfo.room
-    || (currentCell.dataset.source === "neis" ? currentCell.dataset.neisRoom : "")
-    || classroomMap[subject];
-  return {
-    subject,
-    room: room || "미지정"
-  };
+  const cellInfo = readJsonStorage(CELL_INFO_EDIT_STORAGE_KEY);
+  return window.TileTimetable.getCurrentSubjectAndRoom(
+    scheduleRanges, timetable, currentSchedule, dayOfWeek,
+    (period, dayIndex) => window.TileTimetable.resolveCellInfo(
+      timetable.get(period, dayIndex),
+      cellInfo[window.TileTimetable.getCellKey(period, dayIndex)] || {},
+      classroomMap,
+      teacherMap
+    ).room
+  );
 }
 
 function updateCurrentStatus() {
@@ -3477,9 +3231,8 @@ if (currentTimeEl) {
     todayLabelEl.textContent = `${dayNames[dayOfWeek]}요일`;
   }
 
-  const hasTimetable = Boolean(getSavedTileUser()?.school?.name)
-    || localStorage.getItem("tile-start-mode") === "manual"
-    || Boolean(document.querySelector("#timetable td[data-subject]"));
+  const hasTimetable = isTimetableStarted()
+    || window.TileTimetable.hasAnySubject(scheduleRanges, timetable);
   if (!hasTimetable || needsSchoolTimeSetup()) {
     if (currentRoomLabelEl) currentRoomLabelEl.textContent = "현재 교실";
     if (currentPeriodEl) renderRollingStyleText(currentPeriodEl, hasTimetable ? "일과 시간 설정 필요" : "시간표 미설정", "current-period");
@@ -3547,7 +3300,7 @@ if (currentTimeEl) {
     }
 
     if (remainingTimeEl) {
-      renderRollingStyleText(remainingTimeEl, formatPeriodRemainingTime(remaining), "period-remaining-time");
+      renderRollingStyleText(remainingTimeEl, formatRemainingTime(remaining), "period-remaining-time");
     }
 
     if (currentRoomEl) {
@@ -3668,7 +3421,7 @@ function loadCustomConfig() {
 migrateLegacyInfoStorage();
 window.initAfterSchool({ scheduleRanges, readJsonStorage, pushUndoSnapshot, restoreSnapshot,
   showToast, openSubjectEditor, openPeriodEditor, updateRowTimeText, applyTodayOnlyMode,
-  updateCurrentStatus, loadCellEdits, applyRoomBadges, updateMemoIndicators });
+  updateCurrentStatus, loadCellEdits, applyRoomBadges, updateMemoIndicators, renamePeriod: timetable.renamePeriod });
 loadCustomConfig();
 loadSubjectInfoEdits();
 applyRoomBadges();
@@ -3781,12 +3534,12 @@ window.TileApp = {
       row.querySelectorAll("td").forEach((cell, index) => {
         if (cell.hasAttribute("colspan")) return;
         const key = getCellMemoKey(row, index);
-        const subject = cell.dataset.subject || "";
+        const { subject, room, teacher } = timetable.get(row.dataset.period, index);
         edits[key] = subject;
         const local = getCellInfo(row, index);
         info[key] = {
-          room: local.room || cell.dataset.neisRoom || classroomMap[subject] || "",
-          teacher: local.teacher || cell.dataset.neisTeacher || teacherMap[subject] || ""
+          room: local.room || room || classroomMap[subject] || "",
+          teacher: local.teacher || teacher || teacherMap[subject] || ""
         };
       });
     });
@@ -3829,9 +3582,9 @@ window.TileApp = {
       renderRollingStyleText(element, toText, key, options);
     });
   },
-  renderSubjectCell,
+  setTimetableCell,
+  getTimetableCell,
   setSubjectInfo,
-  setCellInfoByCell,
   setSchoolDetails(school = {}) {
     const currentUser = getSavedTileUser();
     updateSavedTileUser({

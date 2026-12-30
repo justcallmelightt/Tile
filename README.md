@@ -217,6 +217,7 @@ script.js
 auth.js                # Google 로그인, 계정 백업·복원 UI
 share.js               # 공유용 임시 편집, 프리셋 게시·미리보기·관리 UI
 neis.js                 # TypeScript build output used by the browser
+timetable-model.js      # 시간표 데이터와 시간 계산 (src/timetable-model.ts의 빌드 결과물)
 src/neis.ts             # Typed NEIS browser client
 src/types.d.ts          # Shared Tile and NEIS types
 api/neis.ts             # Vercel NEIS proxy
@@ -237,4 +238,4 @@ npm run typecheck
 npm run build
 ```
 
-`npm run build` compiles `src/neis.ts` to the browser-compatible `neis.js` file and then runs the full TypeScript type check.
+`npm run build` compiles `src/neis.ts` and `src/timetable-model.ts` to `neis.js` and `timetable-model.js`, then runs the full TypeScript type check. Edit the files in `src/`, not the build outputs: every deployment regenerates them.
