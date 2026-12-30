@@ -4,12 +4,18 @@
   "private": true,
   "scripts": {
     "build": "npm run build:client && npm run typecheck",
-    "build:client": "tsc -p tsconfig.browser.json && vite build",
+    "build:client": "tsc -p tsconfig.browser.json && vite build --mode timetable-model && vite build --mode feedback",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test tests/*.test.cjs tests/*.test.mjs"
   },
   "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^5.9.3",
     "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

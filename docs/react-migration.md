@@ -27,4 +27,4 @@
 
 ## 빌드 결과물
 
-`neis.js`, `timetable-model.js`는 `src/`에서 만들어지는 파일입니다. 직접 고치면 다음 배포 때 사라지므로 `src/`를 고친 뒤 `npm run build`를 실행하고 결과물도 함께 커밋합니다.
+`neis.js`, `timetable-model.js`, `feedback.js`는 `src/`에서 만들어지는 파일입니다. 직접 고치면 다음 배포 때 사라지므로 `src/`를 고친 뒤 `npm run build`를 실행하고 결과물도 함께 커밋합니다.

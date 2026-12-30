@@ -23,28 +23,7 @@
   <a class="skip-link" href="#timetable">시간표로 바로가기</a>
   <div class="startup-spotlight" aria-hidden="true"></div>
   <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <dialog id="feedbackDialog" class="feedback-dialog tile-management-dialog" aria-labelledby="feedbackTitle">
-    <form id="feedbackForm">
-      <div class="setup-header">
-        <div><span class="dialog-eyebrow">함께 만드는 Tile</span><h2 id="feedbackTitle">피드백 보내기 <span class="feature-stage-badge" aria-label="베타 기능">Beta</span></h2></div>
-        <button id="feedbackClose" class="dialog-close" type="button" aria-label="피드백 닫기">×</button>
-      </div>
-      <fieldset class="feedback-types">
-        <legend>어떤 이야기를 보내실 건가요?</legend>
-        <label><input type="radio" name="feedbackType" value="idea" checked><span>아이디어 제안</span></label>
-        <label><input type="radio" name="feedbackType" value="bug"><span>버그 신고</span></label>
-      </fieldset>
-      <label class="setup-field" for="feedbackSubject"><span>제목</span><input id="feedbackSubject" maxlength="100" required placeholder="어떤 기능이 있으면 좋을까요?"></label>
-      <label class="setup-field" for="feedbackBody"><span id="feedbackBodyLabel">아이디어</span><textarea id="feedbackBody" maxlength="2000" rows="5" required placeholder="원하는 기능과 어떤 상황에서 도움이 될지 알려주세요."></textarea></label>
-      <div id="feedbackBugFields" hidden>
-        <label class="setup-field" for="feedbackSteps"><span>문제를 다시 확인하는 방법 · 선택</span><textarea id="feedbackSteps" maxlength="1200" rows="3" placeholder="어떤 화면에서 무엇을 눌렀을 때 발생했나요?"></textarea></label>
-        <label class="setup-field" for="feedbackExpected"><span>기대했던 동작 · 선택</span><input id="feedbackExpected" maxlength="300" placeholder="원래는 어떻게 동작해야 하나요?"></label>
-      </div>
-      <p class="feedback-privacy">비밀번호나 개인 정보는 적지 마세요. 시간표와 계정 정보는 자동으로 첨부하지 않습니다.</p>
-      <p id="feedbackStatus" class="form-message" role="status">GitHub 계정이 필요합니다. 다음 화면에서 확인 후 등록하며, 등록한 내용은 공개됩니다.</p>
-      <button id="feedbackSubmit" class="primary-action feedback-submit" type="submit">GitHub에서 확인하고 등록</button>
-    </form>
-  </dialog>
+  <dialog id="feedbackDialog" class="feedback-dialog tile-management-dialog" aria-labelledby="feedbackTitle"></dialog>
   <div id="tileDemo" class="tile-demo" aria-hidden="true">
     <div id="tileDemoSpotlight" aria-hidden="true"></div>
     <button id="tileDemoBegin" type="button" hidden><span>Tile 시작하기</span><small>눌러서 시작하세요</small></button>
@@ -828,7 +807,7 @@
   <script src="./period-order.js?v=20261112-period-rows"></script>
   <script src="./auth.js?v=20261203-account-security"></script>
   <script src="./share.js?v=20261225-timetable-model"></script>
-  <script src="./feedback.js?v=20261017-dialog-motion"></script>
+  <script src="./feedback.js?v=20261225-react-groundwork"></script>
   <script src="./personal-presets.js?v=20261017-dialog-motion"></script>
   <script src="./management-studio.js?v=20261017-dialog-motion"></script>
 </body>

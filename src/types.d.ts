@@ -143,6 +143,7 @@ interface TileAppBridge {
   refresh?: () => void;
   setMealDate?: (serviceDate: string) => void;
   setMeal?: (type: string, menu: string, rawMenu: string, serviceDate: string) => void;
+  setNativeDialogVisible?: (dialog: HTMLDialogElement, visible: boolean) => void;
   setSchoolDetails?: (school: TileSchool) => void;
   setSchoolDepartment?: (department: string) => void;
   notify?: (
