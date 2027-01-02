@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "module": "none",
+    "moduleResolution": "node10",
     "noEmit": false,
     "outFile": "./neis.js",
     "declaration": false,

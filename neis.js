@@ -22,27 +22,32 @@
     let partialInfoPinned = false;
     function closePartialInfo() {
         partialInfoPinned = false;
-        if (partialInfoText) partialInfoText.hidden = true;
+        if (partialInfoText)
+            partialInfoText.hidden = true;
         partialInfoButton?.setAttribute("aria-expanded", "false");
     }
     function openPartialInfo() {
-        if (!partialInfoText || partialInfoButton?.hidden) return;
+        if (!partialInfoText || !partialInfoButton || partialInfoButton.hidden)
+            return;
         partialInfoText.hidden = false;
         partialInfoButton.setAttribute("aria-expanded", "true");
     }
     partialInfoButton?.addEventListener("pointerenter", openPartialInfo);
     partialInfoButton?.addEventListener("click", () => {
-        if (partialInfoPinned) closePartialInfo();
+        if (partialInfoPinned)
+            closePartialInfo();
         else {
             partialInfoPinned = true;
             openPartialInfo();
         }
     });
     partialInfoButton?.closest(".neis-connection")?.addEventListener("pointerleave", () => {
-        if (!partialInfoPinned) closePartialInfo();
+        if (!partialInfoPinned)
+            closePartialInfo();
     });
     document.addEventListener("pointerdown", (event) => {
-        if (!partialInfoButton?.contains(event.target) && !partialInfoText?.contains(event.target)) closePartialInfo();
+        if (!partialInfoButton?.contains(event.target) && !partialInfoText?.contains(event.target))
+            closePartialInfo();
     });
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !partialInfoText?.hidden) {
@@ -65,8 +70,10 @@
     function setStatus(message) {
         if (!statusEl)
             return;
-        if (partialInfoButton) partialInfoButton.hidden = !message.includes("일부 API 데이터 누락");
-        if (partialInfoButton?.hidden) closePartialInfo();
+        if (partialInfoButton)
+            partialInfoButton.hidden = !message.includes("일부 API 데이터 누락");
+        if (partialInfoButton?.hidden)
+            closePartialInfo();
         if (window.TileApp?.renderRollingText) {
             window.TileApp.renderRollingText(statusEl, message, "neis-status");
         }
@@ -125,10 +132,7 @@
     function renderNoTimetableCell(cell) {
         if (!cell)
             return;
-        cell.removeAttribute("data-subject");
-        cell.dataset.source = "neis";
-        delete cell.dataset.neisRoom;
-        delete cell.dataset.neisTeacher;
+        window.TileApp?.setTimetableCell?.(cell, { subject: "", source: "neis", room: "", teacher: "" });
         cell.classList.add("empty-cell", "neis-empty-cell");
         cell.innerHTML = '<div class="subject"><span class="subject-name">정보 없음</span></div>';
     }
@@ -413,10 +417,9 @@
                 ?.querySelectorAll("td")[day - 1];
             if (!targetCell || targetCell.hasAttribute("colspan"))
                 return;
-            targetCell.classList.remove("neis-empty-cell");
-            targetCell.dataset.source = "neis";
-            window.TileApp?.renderSubjectCell?.(targetCell, subject);
-            window.TileApp?.setCellInfoByCell?.(targetCell, {
+            window.TileApp?.setTimetableCell?.(targetCell, {
+                subject,
+                source: "neis",
                 room: cleanText(row.CLRM_NM),
                 teacher: extractTeacher(row.ITRT_CNTNT)
             });
@@ -492,10 +495,9 @@
                 renderNoTimetableCell(targetCell);
                 return;
             }
-            targetCell.classList.remove("empty-cell", "neis-empty-cell");
-            targetCell.dataset.source = "neis";
-            window.TileApp?.renderSubjectCell?.(targetCell, subject);
-            window.TileApp?.setCellInfoByCell?.(targetCell, {
+            window.TileApp?.setTimetableCell?.(targetCell, {
+                subject,
+                source: "neis",
                 room: cleanText(matchingRow.CLRM_NM),
                 teacher: extractTeacher(matchingRow.ITRT_CNTNT)
             });

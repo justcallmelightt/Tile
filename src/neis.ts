@@ -17,6 +17,39 @@
   const syncButton = document.getElementById("neisSync")
     ?? document.getElementById("saveSchool");
   const statusEl = document.getElementById("neisStatus");
+  const partialInfoButton = document.getElementById("neisPartialInfo");
+  const partialInfoText = document.getElementById("neisPartialInfoText");
+  let partialInfoPinned = false;
+  function closePartialInfo() {
+    partialInfoPinned = false;
+    if (partialInfoText) partialInfoText.hidden = true;
+    partialInfoButton?.setAttribute("aria-expanded", "false");
+  }
+  function openPartialInfo() {
+    if (!partialInfoText || !partialInfoButton || partialInfoButton.hidden) return;
+    partialInfoText.hidden = false;
+    partialInfoButton.setAttribute("aria-expanded", "true");
+  }
+  partialInfoButton?.addEventListener("pointerenter", openPartialInfo);
+  partialInfoButton?.addEventListener("click", () => {
+    if (partialInfoPinned) closePartialInfo();
+    else {
+      partialInfoPinned = true;
+      openPartialInfo();
+    }
+  });
+  partialInfoButton?.closest(".neis-connection")?.addEventListener("pointerleave", () => {
+    if (!partialInfoPinned) closePartialInfo();
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!partialInfoButton?.contains(event.target as Node) && !partialInfoText?.contains(event.target as Node)) closePartialInfo();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !partialInfoText?.hidden) {
+      closePartialInfo();
+      partialInfoButton?.focus();
+    }
+  });
   const isLocalHost = ["localhost", "127.0.0.1", "::1", ""].includes(
     window.location.hostname
   );
@@ -37,6 +70,8 @@
   function setStatus(message: string): void {
     if (!statusEl) return;
 
+    if (partialInfoButton) partialInfoButton.hidden = !message.includes("일부 API 데이터 누락");
+    if (partialInfoButton?.hidden) closePartialInfo();
     if (window.TileApp?.renderRollingText) {
       window.TileApp.renderRollingText(statusEl, message, "neis-status");
     } else {
@@ -102,10 +137,7 @@
 
   function renderNoTimetableCell(cell: HTMLTableCellElement | null): void {
     if (!cell) return;
-    cell.removeAttribute("data-subject");
-    cell.dataset.source = "neis";
-    delete cell.dataset.neisRoom;
-    delete cell.dataset.neisTeacher;
+    window.TileApp?.setTimetableCell?.(cell, { subject: "", source: "neis", room: "", teacher: "" });
     cell.classList.add("empty-cell", "neis-empty-cell");
     cell.innerHTML = '<div class="subject"><span class="subject-name">정보 없음</span></div>';
   }
@@ -460,10 +492,9 @@
           ?.querySelectorAll<HTMLTableCellElement>("td")[day - 1];
         if (!targetCell || targetCell.hasAttribute("colspan")) return;
 
-        targetCell.classList.remove("neis-empty-cell");
-        targetCell.dataset.source = "neis";
-        window.TileApp?.renderSubjectCell?.(targetCell, subject);
-        window.TileApp?.setCellInfoByCell?.(targetCell, {
+        window.TileApp?.setTimetableCell?.(targetCell, {
+          subject,
+          source: "neis",
           room: cleanText(row.CLRM_NM),
           teacher: extractTeacher(row.ITRT_CNTNT)
         });
@@ -524,9 +555,7 @@
     window.TileApp?.setSchoolDetails?.(prepared.school);
     window.TileApp?.setSchoolDepartment?.(prepared.department);
     applyMeals(prepared.meals, prepared.mealDate);
-    setStatus(prepared.partial
-      ? `일부 연결됨 · ${appliedCount}개 반영됨`
-      : `연결됨 · ${appliedCount}개 반영됨`);
+    setStatus(`연결됨 · ${appliedCount}개 반영됨${prepared.partial ? " · 일부 API 데이터 누락" : ""}`);
     localStorage.setItem(SYNC_SCOPE_STORAGE_KEY, prepared.syncScope);
 
     return {
@@ -564,10 +593,9 @@
         return;
       }
 
-      targetCell.classList.remove("empty-cell", "neis-empty-cell");
-      targetCell.dataset.source = "neis";
-      window.TileApp?.renderSubjectCell?.(targetCell, subject);
-      window.TileApp?.setCellInfoByCell?.(targetCell, {
+      window.TileApp?.setTimetableCell?.(targetCell, {
+        subject,
+        source: "neis",
         room: cleanText(matchingRow.CLRM_NM),
         teacher: extractTeacher(matchingRow.ITRT_CNTNT)
       });

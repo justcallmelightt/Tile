@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
+const model = require('./load-model.cjs');
 
 const html = readFileSync(`${__dirname}/../index.html`, 'utf8');
 const source = readFileSync(`${__dirname}/../script.js`, 'utf8');
@@ -35,8 +36,7 @@ test('an unconfigured timetable does not show generated homeroom cells or row', 
   const context = {
     document: { getElementById: () => timetable, querySelector: () => row },
     scheduleRanges: [{ name: '종례' }],
-    getSavedTileUser: () => null,
-    localStorage: { getItem: () => null }
+    isTimetableStarted: () => false,
   };
   vm.runInNewContext(`(${source.slice(start, end)})`, context)();
   assert.equal(row.style.display, 'none');
@@ -62,29 +62,23 @@ test('saved school and class still render, while an unconfigured visit stays una
 });
 
 test('a connected timetable restores its own NEIS subject and room after local edits', () => {
-  const cell = {
-    dataset: { subject: '내 과목', source: 'neis', neisRoom: '내 교실', neisTeacher: '담당 교사' },
-    hasAttribute: () => false
-  };
+  const timetable = model.createTimetableStore();
+  const original = { subject: '내 과목', source: 'neis', room: '내 교실', teacher: '담당 교사' };
+  timetable.set('1교시', 0, original);
+  const cell = { hasAttribute: () => false };
   const row = { dataset: { period: '1교시' }, querySelectorAll: () => [cell] };
-  const subjectMap = new Map();
-  const infoMap = new Map();
-  const context = {
-    defaultCellSubjectMap: subjectMap, defaultCellInfoMap: infoMap,
-    document: { querySelectorAll: () => [row] },
-    renderSubjectCell: (target, subject) => { target.dataset.subject = subject; },
-    applyRoomBadges() {}, updateMemoIndicators() {}
-  };
-  const helper = name => {
-    const start = source.indexOf(`function ${name}(`);
-    const end = source.indexOf('\n}\n', start) + 2;
-    return vm.runInNewContext(`(${source.slice(start, end)})`, context);
-  };
-  context.getDefaultCellSubject = helper('getDefaultCellSubject');
-  helper('captureDefaultCellSubjects')();
-  cell.dataset = { subject: '수정한 과목', source: 'local' };
-  helper('restoreDefaultCellSubjects')();
-  assert.deepEqual(cell.dataset, {
-    subject: '내 과목', source: 'neis', neisRoom: '내 교실', neisTeacher: '담당 교사'
-  });
+  const start = source.indexOf('function captureDefaultCellSubjects(');
+  const end = source.indexOf('\n}\n', source.indexOf('function restoreDefaultCellSubjects(', start)) + 2;
+  const [capture, restore] = vm.runInNewContext(
+    `let defaultTimetable; ${source.slice(start, end)}; [captureDefaultCellSubjects, restoreDefaultCellSubjects]`, {
+      timetable,
+      document: { querySelectorAll: () => [row] },
+      getCellInfoKey: (target, index) => `${target.dataset.period}_${index}`,
+      setTimetableCell: (target, patch) => timetable.set('1교시', 0, patch),
+      applyRoomBadges() {}, updateMemoIndicators() {}
+    });
+  capture();
+  timetable.set('1교시', 0, { subject: '수정한 과목', source: 'local', room: '', teacher: '' });
+  restore();
+  assert.deepEqual({ ...timetable.get('1교시', 0) }, original);
 });

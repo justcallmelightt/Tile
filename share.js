@@ -100,12 +100,13 @@
       return {
         period: safeText(row.dataset.period, 40), time, spanning,
         cells: spanning ? [{ subject: safeText(cells[0].textContent, 80), room: "", teacher: "", memo: "" }] : cells.slice(0, 5).map((cell, index) => {
-          const subject = safeText(cell.dataset.subject || cell.querySelector(".subject-name")?.textContent, 100);
+          const current = window.TileApp.getTimetableCell(cell);
+          const subject = safeText(current.subject || cell.querySelector(".subject-name")?.textContent, 100);
           const info = cellInfo[getCellKey(row, index)] || subjectInfo[subject] || {};
           return {
             subject,
-            room: safeText(cell.dataset.neisRoom || info.room || cell.querySelector(".room-info")?.textContent?.replace(/^교실:\s*/, ""), 80),
-            teacher: safeText(cell.dataset.neisTeacher || info.teacher || cell.querySelector(".teacher-info")?.textContent?.replace(/^선생님:\s*/, ""), 80),
+            room: safeText(current.room || info.room || cell.querySelector(".room-info")?.textContent?.replace(/^교실:\s*/, ""), 80),
+            teacher: safeText(current.teacher || info.teacher || cell.querySelector(".teacher-info")?.textContent?.replace(/^선생님:\s*/, ""), 80),
             memo: safeText(memos[getCellKey(row, index)], 500)
           };
         })
